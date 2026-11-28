@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>발표자 창 · 수어링고 최종 발표</title>
+<style>@font-face{font-family:'Gowun Batang';font-weight:400;src:url(vendor/fonts/GowunBatang_400Regular.ttf)}@font-face{font-family:'Gowun Batang';font-weight:700;src:url(vendor/fonts/GowunBatang_700Bold.ttf)}@font-face{font-family:'Gowun Dodum';src:url(vendor/fonts/GowunDodum_400Regular.ttf)}</style>
+<style>
+  :root { --paper: #FBF5E6; --card: #FFFDF6; --ink: #2E2620; --soft: #6B5D4F; --yellow: #FFC83D; --coral: #F2937A; --deep: #C9573A; --mint: #7CC6A4 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #2E2620; color: var(--card); font-family: 'Gowun Dodum', sans-serif; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; padding: 18px 22px }
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap }
+  .clock { font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 44px; font-variant-numeric: tabular-nums }
+  .clock small { font-size: 18px; color: #CFC3B2; margin-left: 8px; font-weight: 400 }
+  .clock.late { color: var(--coral) }
+  .where { font-size: 18px; color: #CFC3B2 }
+  .where b { color: var(--card); font-family: 'Gowun Batang', serif; font-size: 22px }
+  button { font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 18px; background: var(--card); color: var(--ink); border: 0; border-radius: 12px; padding: 10px 18px; cursor: pointer }
+  button.go { background: var(--yellow) }
+  .spacer { flex: 1 }
+  main { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; min-height: 0 }
+  .now { background: var(--card); color: var(--ink); border-radius: 18px; padding: 22px 28px; overflow: auto }
+  .now .h { font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 20px; color: var(--deep); margin-bottom: 10px }
+  .now .say { font-size: clamp(22px, 2.3vw, 34px); line-height: 1.6 }
+  .side { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-height: 0 }
+  .next { background: #4A3F36; border-radius: 18px; padding: 16px 20px; font-size: 17px; line-height: 1.55; color: #E9DFD0 }
+  .next .h { font-family: 'Gowun Batang', serif; font-weight: 700; color: var(--yellow); margin-bottom: 6px }
+  .plan { background: #3B322B; border-radius: 18px; padding: 12px 16px; overflow: auto; font-size: 15px }
+  .plan table { width: 100%; border-collapse: collapse }
+  .plan td { padding: 5px 4px; border-bottom: 1px dashed #5C5047 }
+  .plan td:nth-child(3), .plan td:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+  .plan tr.on { background: rgba(255,200,61,.18) }
+  .plan tr.on td:first-child { color: var(--yellow) }
+  .plan .late { color: var(--coral) }
+  .plan .ok { color: var(--mint) }
+  footer { font-size: 14px; color: #A99C8A }
+  kbd { background: #4A3F36; border-radius: 6px; padding: 1px 7px; color: var(--card) }
+</style>
+</head>
+<body>
+<header>
+  <div class="clock" id="clock">00:00<small>/ 12:00</small></div>
+  <div class="where" id="where"></div>
+  <div class="spacer"></div>
+  <button id="start">시계 시작</button>
+  <button id="reset">시계 0으로</button>
+  <button id="prev">◀ 이전</button>
+  <button class="go" id="next">다음 ▶</button>
+</header>
+<main>
+  <section class="now"><div class="h" id="nowH"></div><div class="say" id="nowSay">발표 화면(index.html)을 같은 브라우저에서 열어 두세요.</div></section>
+  <div class="side">
+    <section class="next"><div class="h">다음 박자</div><div id="nextSay"></div></section>
+    <section class="plan"><table id="plan"></table></section>
+  </div>
+</main>
+<footer>이 창에서 <kbd>→</kbd> <kbd>←</kbd> 를 눌러도 발표 화면이 넘어갑니다. 장면 이름을 누르면 그 장면으로 갑니다. 시간은 장면에 머문 시간이며, 목표보다 늦으면 빨강.</footer>
+<script type="module">
+import { NOTES, ORDER, TOTAL } from './src/notes.js';
+const $ = id => document.getElementById(id);
+const ch = new BroadcastChannel('suri-deck');
+let st = { si: 0, bi: 0 }, running = false, t0 = 0, acc = 0;
+const spent = ORDER.map(() => 0); let lastTick = performance.now();
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function render() {
+  if (!ORDER[st.si]) { $('where').innerHTML = '<b>대기 화면</b> · → 를 누르면 표지로'; $('nowH').textContent = ''; $('nowSay').textContent = '발표 순서를 기다리는 중입니다. 시작할 때 → (첫 → 부터 발표 시계가 돕니다).'; $('nextSay').textContent = NOTES.cover.beats[0][1]; return; }
+  const id = ORDER[st.si], n = NOTES[id], b = n.beats[st.bi] || ['', ''];
+  $('where').innerHTML = `장면 <b>${st.si}. ${st.name || id}</b> · 박자 ${st.bi + 1}/${n.beats.length}`;
+  $('nowH').textContent = b[0] || '(제목 없음)';
+  $('nowSay').textContent = b[1];
+  let nx = n.beats[st.bi + 1], nid = id;
+  if (!nx && ORDER[st.si + 1]) { nid = ORDER[st.si + 1]; nx = NOTES[nid].beats[0]; }
+  $('nextSay').textContent = nx ? (nid !== id ? '[다음 장면] ' : '') + (nx[0] ? nx[0] + ' — ' : '') + nx[1] : '끝';
+  let cum = 0;
+  $('plan').innerHTML = ORDER.map((k, i) => { cum += NOTES[k].sec; const s = spent[i], late = s > NOTES[k].sec;
+    return `<tr class="${i === st.si ? 'on' : ''}" data-i="${i}"><td>${i}</td><td>${k}</td><td class="${s ? (late ? 'late' : 'ok') : ''}">${s ? fmt(s) : '—'}</td><td>${fmt(NOTES[k].sec)} · ${fmt(cum)}</td></tr>`; }).join('');
+  for (const tr of $('plan').querySelectorAll('tr')) tr.onclick = () => ch.postMessage({ type: 'go', si: Number(tr.dataset.i), bi: 0 });
+}
+ch.onmessage = e => { if (e.data.type === 'state') { st = e.data; render(); } };
+ch.postMessage({ type: 'hello' });
+$('next').onclick = () => ch.postMessage({ type: 'next' });
+$('prev').onclick = () => ch.postMessage({ type: 'prev' });
+addEventListener('keydown', e => { if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: 'next' }); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: 'prev' }); } });
+$('start').onclick = () => { running = !running; $('start').textContent = running ? '시계 멈춤' : '시계 시작'; if (running) t0 = performance.now() - acc * 1000; };
+$('reset').onclick = () => { acc = 0; t0 = performance.now(); spent.fill(0); render(); };
+setInterval(() => {
+  const now = performance.now(), dt = (now - lastTick) / 1000; lastTick = now;
+  if (running) { acc = (now - t0) / 1000; spent[st.si] += dt; }
+  $('clock').innerHTML = `${fmt(acc)}<small>/ ${fmt(TOTAL)}</small>`;
+  $('clock').classList.toggle('late', acc > TOTAL);
+  if (running && Math.floor(acc) !== Math.floor(acc - dt)) render();
+}, 250);
+render();
+</script>
+</body>
+</html>
