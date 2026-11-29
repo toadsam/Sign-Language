@@ -33,8 +33,8 @@ export function overviewScene(ctx) {
     camera: [
       { at: 0, pos: [-2.2, 3.4, 12.8], tgt: [-1.9, -.8, 0] },
       { at: B[1] - .2, pos: [3.7, .2, 6.6], tgt: [3.05, -1.05, .7], dur: 2.2 },
-      { at: B[2] - .4, pos: [-.4, 6.6, 16.5], tgt: [-.6, -.4, -2.2], dur: 2.6 },
-      { at: B[3] - 1, pos: [-1.2, 6.2, 15.5], tgt: [-1.4, 0, -2], dur: 2 },
+      { at: B[2] - .4, pos: [-.4, 7.0, 16.5], tgt: [-.6, 0, -2.2], dur: 2.6 },      // 마을을 조금 내려 잡는다 — 긴 제목이 첫 가게 이름표를 가리지 않게
+      { at: B[3] - 1, pos: [-1.2, 6.6, 15.5], tgt: [-1.4, .4, -2], dur: 2 },
       { at: B[4] - .6, pos: [0, 1.3, 14.8], tgt: [0, .45, 3.4], dur: 2.4 },
     ],
     enter() {
@@ -45,6 +45,7 @@ export function overviewScene(ctx) {
       else {
       ribbons = ROUTE.map(([a, b], i) => { const r = makeRibbon(P[a], P[b], i === 0 || i === 4 ? COLOR.yellow : COLOR.coral, 1.1); r.grow(0); stage.root.add(r.mesh); return r; });
       cards = LABELS.map((l, i) => { const s = note(l, { wash: i >= 4 ? '#FFE08A' : i >= 2 ? '#F6A88F' : '#FFFDF6', scale: .32 }); s.visible = false; stage.root.add(s); return s; });
+      V.shops.forEach(s => { s.who.visible = false; const sub = s.group.children[s.group.children.indexOf(s.sign) + 1]; sub.position.y = FLOOR + 1.7 + 1.2; s.sign.position.y = FLOOR + 1.7 + 1.52; });   // 이 장면은 제목이 길어 지붕 위 「맡은 사람」 표와 겹친다. 맡은 사람은 표지 · 마무리에서 보인다
       // 이번 학기 테이프
       tags = V.shops.map(s => { const n = note('이번 학기', { wash: '#F2937A', scale: .22 }); n.material.rotation = -.1; n.position.copy(s.top).add(new THREE.Vector3(1.3, .55, .3)); n.visible = false; stage.root.add(n); return n; });
       }

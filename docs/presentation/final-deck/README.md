@@ -1,6 +1,6 @@
 # 수어링고 최종 발표 — 발표자가 넘기는 3D 발표 자료
 
-AI융합캡스톤디자인 최종 발표(12분, 발표자 1명)용. 평가표 순서(① 시스템 개요 · ② UML · ③ UI 설계 · ④ 테스트 · ⑤ 시연 · ⑥ 마무리)대로 간다.
+AI융합캡스톤디자인 최종 발표(13분 = 시연 2분 + 나머지 11분, 발표자 1명)용. 평가표 순서(① 시스템 개요 · ② UML · ③ UI 설계 · ④ 테스트 · ⑤ 시연 · ⑥ 마무리)대로 간다.
 처음에는 수어링고 마을 전체를 보여 주고, 이번 학기에 만들거나 바꾼 곳만 산호색으로 칠해 그쪽으로 확대하며 설명한다.
 장면 설명은 [각본.md](각본.md), 대본은 [src/notes.js](src/notes.js).
 
@@ -31,12 +31,12 @@ python docs/presentation/final-deck/tools/serve.py 8770
 | → · Space · PageDown · Enter | 다음 박자 (움직이는 중이면 끝으로 건너뜀) |
 | ← · PageUp | 이전 박자 |
 | 0 ~ 9 · 위쪽 평가 항목 칩 | 장면 바로가기 |
-| P | 발표자 창 (대본, 다음 박자, 12분 타이머, 장면별 시간) |
+| P | 발표자 창 (대본, 다음 박자, 13분 타이머, 장면별 시간) |
 | N | 화면 아래에 대본 (발표자 창을 못 띄울 때) |
 | F · H | 전체 화면 · 글자 숨기기 |
 | G | 한눈에 보기 (장면 카드 10장, 눌러서 바로 가기) |
 | L | 레이저 포인터 켜기 · 끄기 (마우스를 따라 물감 점, 누르면 물감이 번짐) |
-| T | 12분 진행 띠 보이기 · 숨기기 |
+| T | 13분 진행 띠 보이기 · 숨기기 |
 | W · 주소 `?wait` | 대기 화면 (발표 전 띄워 둠, → 를 누르면 표지로) |
 | R | 발표 시계를 0으로 (다음 → 부터 다시 셈) |
 
@@ -77,6 +77,8 @@ UML 판(`Diagram`)은 항목마다 작은 그림을 한 번만 그려 판 위의
 ```bash
 # 응답 저장 (예: Python urllib 로 POST /api/sign/generate {"text": "오늘 친구를 만나요"} → data/resp-today-friend.json)
 node docs/presentation/final-deck/tools/build-real.cjs docs/presentation/final-deck/data/resp-today-friend.json   # → share/real.json
+# 시연 장면(8)의 폰만 다른 문장을 쓴다: 「다음에 카페에서 만나요」 응답 → share/real-demo.json (없으면 real.json 을 쓴다)
+node docs/presentation/final-deck/tools/build-real.cjs docs/presentation/final-deck/data/resp-next-cafe.json real-demo.json "설명"
 ```
 
 11/28 응답은 끼워 넣기를 켠 서버에서 받아 「친구」가 저장된 대표 동작이다. 화면에도 그렇게 적혀 있다.

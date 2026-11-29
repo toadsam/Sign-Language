@@ -43,7 +43,7 @@ export function uiScene(ctx) {
     L.push({ k: 'note', at: f + .3, x: 1860, y: 170, w: 500, h: 330, title: 'AI 서버가 꺼짐', lines: ['「지금은 AI 손짓을 받지 못해', '1학기 수어 영상으로', '보여 줘요」'], fill: '#FDEAE4', lsize: 27, lh: 44 });
     L.push({ k: 'note', at: f + .6, x: 1860, y: 540, w: 500, h: 300, title: '모르는 낱말', lines: ['「AI가 그린 손짓이에요 ·', '못 그린 낱말: 회의, 삼거리」'], fill: '#FFF3C4', lsize: 27, lh: 44 });
     L.push({ k: 'note', at: f + .9, x: 1860, y: 880, w: 500, h: 330, title: 'Google 설정 없음', lines: ['「Google 로그인이 아직', '설정되지 않았어요.', '로그인 없이 둘러보기로…」'], fill: '#E6F5EC', lsize: 27, lh: 44 });
-    L.push({ k: 'text', at: f + 1.3, x: 1000, y: 1300, text: '안내 없이 조용히 바뀌는 화면은 없게 했다', size: 30, color: '#C9573A' });
+    L.push({ k: 'text', at: f + 1.3, x: 1250, y: 1190, text: '안내 없이 조용히 바뀌는 화면은 없게 했다', size: 30, color: '#C9573A' });
     return L;
   }
   return {

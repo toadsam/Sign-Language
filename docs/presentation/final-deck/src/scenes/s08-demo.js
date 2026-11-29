@@ -18,14 +18,14 @@ export function demoScene(ctx) {
     camera: [{ at: 0, pos: [-.4, .7, 8.6], tgt: [-.3, .25, 0] }, { at: B[0] + 1.8, pos: [-.1, .65, 8.3], tgt: [0, .28, 0], dur: 1.6 }, { at: B[1] + 1.8, pos: [-.4, .7, 8.6], tgt: [-.3, .25, 0], dur: 1.6 }],
     enter() {
       guide = frontSet(ctx, { x: -.4 }, guide);
-      phone.show('translator-play'); RP = realPhone(ctx, RP);
+      phone.show('translator-play'); RP = realPhone(ctx, RP, ctx.data.realDemo ? { R: ctx.data.realDemo, noteText: 'AI가 그린 손짓이에요' } : {});   // 시연 문장 「다음에 카페에서 만나요」의 실제 응답
       tape = note('일부 낱말은 저장된 동작을 씁니다', { wash: '#F2937A', scale: .22 }); tape.material.rotation = -.05;
       tape.position.set(2.75, .9, .5); stage.root.add(tape);
     },
     update(t) {
       const k = Math.max(.001, backOut(span(t, .8, 1.6))), b = tape.userData.base || (tape.userData.base = tape.scale.clone());
       tape.visible = k > .002; tape.scale.set(b.x * k, b.y * k, 1);
-      hud.badge(t < B[1] ? '시연 문장: 「오늘 친구를 만나요」 · 「만나서 반가워요」 · 「버스를 타요」' : '');
+      hud.badge(t < B[1] ? '시연 문장: 「다음에 카페에서 만나요」 · 「화장실이 어디에요?」' : '');
       hud.link(t >= B[0] - .1 && t < B[2] - .5 ? '실제 앱 열기 ↗' : '', APP_URL);
       hud.figure(t >= B[0] && t < B[1] + .2 ? '시연 중' : null, '서버가 안 되면 예비 녹화 영상');
       RP.update(true);

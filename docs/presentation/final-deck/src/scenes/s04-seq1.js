@@ -47,7 +47,7 @@ export function seq1Scene(ctx) {
     enter() {
       D = D || new Diagram(8, 4.5, items());
       D.group.position.set(0, .5, 1); stage.root.add(D.group); stage.disc.visible = false;
-      const full = D.frame(0, 0, 2400, 1350), top = D.frame(40, 20, 1500, 600), mid = D.frame(820, 520, 1580, 520), low = D.frame(300, 820, 2100, 520);
+      const full = D.frame(0, 0, 2400, 1350, { down: .12 }),   /* 판을 조금 내려 왼쪽 위 제목이 생명선 머리를 가리지 않게 */ top = D.frame(40, 20, 1500, 600), mid = D.frame(820, 520, 1580, 520), low = D.frame(300, 820, 2100, 520);
       this.camera = [{ at: 0, ...full }, { at: B[0] + 1.8, ...top, dur: 1.6 }, { at: B[1] + 2, ...mid, dur: 1.8 }, { at: B[2] + 1.8, ...low, dur: 1.6 }];
     },
     update(t) {
