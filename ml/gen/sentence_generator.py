@@ -31,6 +31,12 @@ VQ 디코더로 한 번에 복원한다. signer=None이면 학습 화자 전부 
                연결은 부드럽지만 디코더가 앞뒤 토큰을 섞어 복원해 W 구간이 흐려진다(11-29 측정: 혼자 복원 85% →
                앞뒤 토큰 4개만 붙여도 17.5%).
   두 모델이 같은 자모표(E5)를 써야 한다(불러올 때 코드북을 비교한다). 단어 모델에 없는 W: 단위는 문장 모델 것 그대로다.
+
+2026-11-29 지헌: 예가 적은 S: 단위를 실제 사람 토큰으로 고정하는 선택지 (s_tokens).
+  학습 몫에 예가 적은 S: 단위(예: 만나다 11개)는 모델이 모양을 못 외워 앞뒤 낱말에 따라 흔들렸다(「다음에 카페에서 만나다」의
+  만나다가 알아볼 수 없게 나옴). s_tokens.json(build_s_tokens.py: 학습 몫 실제 구간 중 대표 하나의 토큰)을 주면
+  학습 예가 s_token_max_count 개 미만인 S: 단위 자리를 그 토큰으로 고정하고, 나머지(휴지 · 연결 · 다른 단위)는 모델이
+  이어 쓴다. word_tokens 와 같은 토큰 고정이다. 주지 않으면 예전과 똑같다.
 """
 import json
 from pathlib import Path
@@ -142,7 +148,7 @@ def splice_exemplars(motion, segs, clips, trim=0.0, smooth=False):
 class SentenceGenerator:
     def __init__(self, model, vocab, signers, context, stats, decoder, device="cpu", baseline=None,
                  mode="model", top_k=10, temperature=1.0, guidance=1.0, per_signer=1, down=4,
-                 word_source="model", word_trim=0.1, word_fn=None):
+                 word_source="model", word_trim=0.1, word_fn=None, s_tokens=None):
         """word_fn(WORD ID, seed) → (동작 [t, 125, 3], 토큰 목록) 또는 None(그 낱말을 못 만듦). word_model · word_tokens 용."""
         if mode not in ("model", "baseline"):
             raise ValueError("mode must be model or baseline")
@@ -159,6 +165,7 @@ class SentenceGenerator:
         self.mode, self.top_k, self.temperature, self.guidance = mode, top_k, temperature, guidance
         self.per_signer, self.down = per_signer, down
         self.word_source, self.word_trim, self.word_fn = word_source, float(word_trim), word_fn
+        self.s_tokens = {u: list(t) for u, t in (s_tokens or {}).items() if u.startswith("S:") and t}
 
     def known(self, units):
         if self.mode == "baseline":
@@ -237,13 +244,15 @@ class SentenceGenerator:
             return {"fps": 30, "motion": motion, "tokens": tokens, "segments": segs, "source": "baseline",
                     "unknown_units": unknown}
         words = self._word_parts(known, seed) if self.word_source in WORD_MODEL_SOURCES else {}
+        fixed = {u: p["tokens"] for u, p in words.items()} if self.word_source == "word_tokens" else {}
+        fixed.update({u: self.s_tokens[u] for u in known if u in self.s_tokens})
         forced = None
-        if self.word_source == "word_tokens" and words:
-            schedule = make_schedule(known, self.stats, unit_tokens={u: len(p["tokens"]) for u, p in words.items()})
+        if fixed:
+            schedule = make_schedule(known, self.stats, unit_tokens={u: len(t) for u, t in fixed.items()})
             forced = [-1] * len(schedule[0])
             for u, t0, t1 in schedule[2]:
-                if u in words:
-                    forced[t0:t1] = words[u]["tokens"]
+                if u in fixed:
+                    forced[t0:t1] = fixed[u]
         else:
             schedule = make_schedule(known, self.stats)
         if signer is not None:
@@ -319,9 +328,23 @@ def load_word_fn(word_run_dir, device, decoder):
     return word_fn
 
 
-def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, word_run_dir=None, **sampling):
+def load_s_tokens(path, decoder, vq_sha256=None, max_count=50):
+    """s_tokens.json → {S: 단위: 토큰}. 학습 예가 max_count 개 미만인 단위만. 같은 자모표로 만든 것인지 확인한다."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if data.get("kind") != "s_tokens":
+        raise ValueError("not an s_tokens file")
+    if data["down"] != decoder.down or data["nb_code"] != decoder.quantizer.nb_code:
+        raise ValueError("s_tokens made with a different VQ decoder")
+    if vq_sha256 and data.get("vq_sha256") and data["vq_sha256"] != vq_sha256:
+        raise ValueError("s_tokens VQ hash differs from the sentence run")
+    return {u: v["tokens"] for u, v in data["units"].items() if v["count"] < max_count}
+
+
+def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, word_run_dir=None,
+                            s_tokens_path=None, s_token_max_count=50, **sampling):
     """run 폴더 → SentenceGenerator. vq_path를 주면 generator.json의 경로 대신 쓴다(해시는 그대로 확인).
     word_run_dir: 단어 GPT 묶음 폴더 (word_source가 word_model · word_tokens일 때 필요).
+    s_tokens_path: s_tokens.json (주면 학습 예가 s_token_max_count 개 미만인 S: 단위를 실제 사람 토큰으로 고정).
 
     sampling: top_k(10), temperature(1.0), guidance(1.0), per_signer(1), word_source("model"), word_trim(0.1).
     generator.json에 "sampling"이 있으면 그것을 기본으로 쓰고, 인자로 준 값이 우선한다(서버는 인자를 못 넘김)."""
@@ -347,5 +370,9 @@ def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, w
         if not word_run_dir:
             raise ValueError(f"word_source {sampling['word_source']} needs word_run_dir")
         word_fn = load_word_fn(word_run_dir, device, decoder)
+    s_tokens = None
+    if s_tokens_path:
+        s_tokens = load_s_tokens(s_tokens_path, decoder, meta.get("vq_sha256"), int(s_token_max_count))
     return SentenceGenerator(model, vocab_file["units"], vocab_file["signers"], vocab_file["context"], stats,
-                             decoder, device, baseline, mode, down=vocab_file["down"], word_fn=word_fn, **sampling)
+                             decoder, device, baseline, mode, down=vocab_file["down"], word_fn=word_fn,
+                             s_tokens=s_tokens, **sampling)

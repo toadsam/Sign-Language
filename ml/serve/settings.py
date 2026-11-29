@@ -22,6 +22,9 @@ class Settings:
     # 문장 속 W: 단위 (2026-11-29). 비워 두면 문장 run의 generator.json 설정 그대로다.
     sentence_word_source: str | None = None  # "model" | "exemplar" | "word_model" | "word_tokens"
     sentence_word_run_dir: str | None = None # 단어 GPT 묶음 (word_model · word_tokens)
+    # 예가 적은 S: 단위를 실제 사람 토큰으로 (2026-11-29). 비워 두면 예전과 같다.
+    sentence_s_tokens: str | None = None     # s_tokens.json (gen.build_s_tokens)
+    sentence_s_token_max_count: int | None = None  # 학습 예가 이 수 미만인 S: 단위만 (기본 50)
     segments: bool = True                    # 문장 모드에서 응답 segments를 채울지
     verify_page: bool = True                 # GET /verify
     # 읽기 경로 (2026-11-15). 비워 두면 POST /recognize 는 503 이다.
@@ -47,6 +50,8 @@ class Settings:
                    sentence_run_dir=env("SIGN_SENTENCE_RUN_DIR"), sentence_signer=env("SIGN_SENTENCE_SIGNER"),
                    sentence_word_source=env("SIGN_SENTENCE_WORD_SOURCE"),
                    sentence_word_run_dir=env("SIGN_SENTENCE_WORD_RUN_DIR"),
+                   sentence_s_tokens=env("SIGN_SENTENCE_S_TOKENS"),
+                   sentence_s_token_max_count=int(env("SIGN_SENTENCE_S_TOKEN_MAX_COUNT")) if env("SIGN_SENTENCE_S_TOKEN_MAX_COUNT") else None,
                    segments=flag("SIGN_SEGMENTS", True), verify_page=flag("SIGN_VERIFY_PAGE", True),
                    recog_run_dir=env("SIGN_RECOG_RUN_DIR"),
                    **limits)

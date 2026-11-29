@@ -276,6 +276,27 @@ class TrainInferTests(unittest.TestCase):
         no_word.word_source, no_word.word_fn = "word_tokens", lambda item, seed: None
         np.testing.assert_array_equal(no_word.generate(["W:WORD1", "S:가"], seed=1)["motion"], pooled["motion"])
 
+        # s_tokens: 학습 예가 적은 S: 단위 자리를 실제 사람 토큰으로 고정 (기본 50개 미만만)
+        nb = gen.decoder.quantizer.nb_code
+        st = {"kind": "s_tokens", "down": 4, "nb_code": nb,
+              "units": {"S:가": {"tokens": [3, 3, 2], "count": 1}, "S:나": {"tokens": [1, 2], "count": 100}}}
+        st_path = Path(self.tmp.name) / "s_tokens.json"
+        st_path.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+        sg = load_sentence_generator(self.run_dir, "cpu", s_tokens_path=st_path)
+        self.assertEqual(sg.s_tokens, {"S:가": [3, 3, 2]})
+        o = sg.generate(["S:가", "S:나"], seed=1)
+        a, b = o["segments"]
+        self.assertEqual(o["tokens"][a["start"] // 4:a["end"] // 4], [3, 3, 2])
+        self.assertEqual(len(o["motion"]), 4 * len(o["tokens"]))
+        self.assertEqual((b["end"] - b["start"]) // 4, sg.stats["unit_tokens"]["S:나"])  # 예가 많은 단위는 모델 것
+        both = load_sentence_generator(self.run_dir, "cpu", s_tokens_path=st_path, s_token_max_count=1000)
+        o2 = both.generate(["S:가", "S:나"], seed=1)
+        self.assertEqual(o2["tokens"][o2["segments"][1]["start"] // 4:o2["segments"][1]["end"] // 4], [1, 2])
+        for bad in ({**st, "kind": "other"}, {**st, "nb_code": nb + 1}):
+            st_path.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_sentence_generator(self.run_dir, "cpu", s_tokens_path=st_path)
+
         gen = load_sentence_generator(self.run_dir, "cpu")
         report = run_eval(gen, self.sel["test"], "test", gen.decode, log=lambda *_: None)
         self.assertEqual(report["evaluated"], 2)

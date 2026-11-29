@@ -58,6 +58,10 @@ def load_generator(settings: Settings) -> Generator:
             extra["word_source"] = settings.sentence_word_source
         if settings.sentence_word_run_dir:
             extra["word_run_dir"] = settings.sentence_word_run_dir
+        if settings.sentence_s_tokens:
+            extra["s_tokens_path"] = settings.sentence_s_tokens
+        if settings.sentence_s_token_max_count is not None:
+            extra["s_token_max_count"] = settings.sentence_s_token_max_count
         inner = sentence.load_object(kind, settings.sentence_run_dir, device=settings.device, **extra)
     return sentence.GlossSentenceAdapter(inner, table, signer=settings.sentence_signer)
 
