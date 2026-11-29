@@ -19,6 +19,9 @@ class Settings:
     sentence_generator: str = "synthetic"    # "synthetic" | "word" | "module:function"
     sentence_run_dir: str | None = None      # 실제 문장 생성기 run 폴더
     sentence_signer: str | None = None
+    # 문장 속 W: 단위 (2026-11-29). 비워 두면 문장 run의 generator.json 설정 그대로다.
+    sentence_word_source: str | None = None  # "model" | "exemplar" | "word_model" | "word_tokens"
+    sentence_word_run_dir: str | None = None # 단어 GPT 묶음 (word_model · word_tokens)
     segments: bool = True                    # 문장 모드에서 응답 segments를 채울지
     verify_page: bool = True                 # GET /verify
     # 읽기 경로 (2026-11-15). 비워 두면 POST /recognize 는 503 이다.
@@ -42,6 +45,8 @@ class Settings:
                    translator=env("SIGN_TRANSLATOR", "stub"), translator_path=env("SIGN_TRANSLATOR_PATH"),
                    sentence_generator=env("SIGN_SENTENCE_GENERATOR", "synthetic"),
                    sentence_run_dir=env("SIGN_SENTENCE_RUN_DIR"), sentence_signer=env("SIGN_SENTENCE_SIGNER"),
+                   sentence_word_source=env("SIGN_SENTENCE_WORD_SOURCE"),
+                   sentence_word_run_dir=env("SIGN_SENTENCE_WORD_RUN_DIR"),
                    segments=flag("SIGN_SEGMENTS", True), verify_page=flag("SIGN_VERIFY_PAGE", True),
                    recog_run_dir=env("SIGN_RECOG_RUN_DIR"),
                    **limits)

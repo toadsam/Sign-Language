@@ -53,7 +53,12 @@ def load_generator(settings: Settings) -> Generator:
     elif kind == "word":
         inner = sentence.WordConcatSentenceGenerator(load_word_generator(settings), table)
     else:  # 실제 문장 생성기: "module:load_sentence_generator"
-        inner = sentence.load_object(kind, settings.sentence_run_dir, device=settings.device)
+        extra = {}
+        if settings.sentence_word_source:
+            extra["word_source"] = settings.sentence_word_source
+        if settings.sentence_word_run_dir:
+            extra["word_run_dir"] = settings.sentence_word_run_dir
+        inner = sentence.load_object(kind, settings.sentence_run_dir, device=settings.device, **extra)
     return sentence.GlossSentenceAdapter(inner, table, signer=settings.sentence_signer)
 
 

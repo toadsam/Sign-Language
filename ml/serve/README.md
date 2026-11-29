@@ -86,6 +86,8 @@ is an average face, and expression generation has not been validated.
 | `SIGN_SENTENCE_GENERATOR` | `synthetic` | `synthetic`(가짜 동작) · `word`(`SIGN_RUN_DIR`의 단어 Generator를 단위마다 불러 잇기) · `module:function`(`load_sentence_generator(run_dir, device=)`) |
 | `SIGN_SENTENCE_RUN_DIR` | – | 실제 문장 생성기 run 폴더 |
 | `SIGN_SENTENCE_SIGNER` | – | 문장 생성기에 넘길 화자 조건 |
+| `SIGN_SENTENCE_WORD_SOURCE` | – (run 설정 그대로) | 문장 속 W: 단위를 무엇으로 만들지. `model` · `exemplar` · `word_model`(단어 모델 동작을 곡선 이음으로 끼움) · `word_tokens`(단어 모델 토큰을 끼우고 문장 모델이 이어 씀, **11-29 지헌 선택**: 손이 문장 끝까지 이어져 자연스럽고 낱말도 눈으로 알아볼 수 있음) |
+| `SIGN_SENTENCE_WORD_RUN_DIR` | – | 단어 GPT 묶음 폴더 (`word_model` · `word_tokens`일 때 필요, 예: `word_gpt_d384_20261030/bundle_g2_s12x2`) |
 | `SIGN_SEGMENTS` | `1` | 문장 모드에서 segments를 채울지 |
 | `SIGN_VERIFY_PAGE` | `1` | `0`이면 `/verify`가 404 |
 

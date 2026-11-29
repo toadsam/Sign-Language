@@ -20,6 +20,17 @@ VQ 디코더로 한 번에 복원한다. signer=None이면 학습 화자 전부 
   이때 motion 길이는 tokens × down 과 달라진다(tokens 는 모델이 쓴 것 그대로 돌려준다). 기본값 "model"은 예전과 똑같다.
   word_trim 기본값 0.1 은 재서 고른 값이다: 문장 안 W 구간이 읽힌 비율이 0 → 95%, 0.1 → 93%, 0.2 → 77% 였고,
   구간 길이는 73 → 62 → 58 프레임이었다. 0.1 이 거의 그대로 읽히면서 손이 쉬는 시간을 줄인다.
+
+2026-11-29 지헌: W: 단위를 단어 모델(단어 GPT 묶음, word_run_dir)로 만드는 선택지 두 개.
+  문장 모델이 W: 단위를 만들면 1%인데, 같은 낱말을 단어 모델(d384 g2 12명×2)이 만들면 84%가 읽혔다(ai-log 11-28).
+  word_model   A. 좌표 끼우기. 문장은 모델이 통째로 만들고, W: 구간만 단어 모델 동작(앞뒤 쉬는 부분을 word_trim으로 뺀 것)으로
+               바꿔 끼운다. 끼우는 방법은 exemplar와 같고(splice_exemplars), 앞뒤 이음은 직선 대신 앞뒤 속도를 잇는
+               곡선(smooth=True, 3차 Hermite)이다.
+  word_tokens  B. 토큰 끼우기. 단어 모델 토큰(앞뒤 쉬는 부분을 뺀 것)을 일정표의 W: 자리에 고정하고, 문장 모델이 나머지
+               (휴지 · 연결 · S: 단위)를 그 토큰을 보며 이어 쓴다. 디코더가 한 번에 복원하므로 motion 길이 = tokens × down.
+               연결은 부드럽지만 디코더가 앞뒤 토큰을 섞어 복원해 W 구간이 흐려진다(11-29 측정: 혼자 복원 85% →
+               앞뒤 토큰 4개만 붙여도 17.5%).
+  두 모델이 같은 자모표(E5)를 써야 한다(불러올 때 코드북을 비교한다). 단어 모델에 없는 W: 단위는 문장 모델 것 그대로다.
 """
 import json
 from pathlib import Path
@@ -34,6 +45,8 @@ from gen.sentence_motion import BODY_HANDS, WRISTS, concat_with_interp
 # 끼운 자리 앞뒤를 잇는 직선 보간 길이: 손목이 어깨너비 1만큼 움직이면 8프레임, 3~14프레임 사이
 BRIDGE_PER_UNIT, BRIDGE_MIN, BRIDGE_MAX = 8.0, 3, 14
 MIN_ACTIVE = 8
+WORD_SOURCES = ("model", "exemplar", "word_model", "word_tokens")
+WORD_MODEL_SOURCES = ("word_model", "word_tokens")
 
 
 def active_span(clip, trim):
@@ -57,11 +70,13 @@ def active_span(clip, trim):
     return (start, end) if end - start >= MIN_ACTIVE else (0, n)
 
 
-def splice_exemplars(motion, segs, clips, trim=0.0):
+def splice_exemplars(motion, segs, clips, trim=0.0, smooth=False):
     """모델이 만든 문장 motion [T, 125, 3]에서 clips {구간 번호: 대표 동작 [t, 55, 3]}의 구간만 바꿔 끼운다.
 
     → (새 motion, 새 segments). 바꾼 구간의 얼굴은 모델이 만든 그 구간의 얼굴을 길이에 맞춰 쓴다.
-    끼운 조각의 앞뒤에는 직선 보간 프레임이 들어가고, 그 프레임은 어느 구간에도 들지 않는다."""
+    끼운 조각의 앞뒤에는 보간 프레임이 들어가고, 그 프레임은 어느 구간에도 들지 않는다.
+    smooth=False 는 직선 보간(재훈 11-16), True 는 앞 조각 끝 속도와 뒤 조각 시작 속도를 잇는 3차 Hermite 곡선이다
+    (직선은 이음 순간 속도가 갑자기 바뀌어 손목이 튄다)."""
     motion = np.asarray(motion, dtype=np.float32)
     pieces, out, cursor, prev_end, pending = [], [], 0, 0, False
     wrists = list(WRISTS)
@@ -72,21 +87,30 @@ def splice_exemplars(motion, segs, clips, trim=0.0):
             pieces.append(np.asarray(x, dtype=np.float32))
             cursor += len(x)
 
-    def bridge(target):
+    def bridge(nxt):
+        """nxt = 이어질 조각 (첫 프레임이 목표)."""
         if not pieces:
             return
-        last = pieces[-1][-1]
+        last, target = pieces[-1][-1], nxt[0]
         dist = float(np.linalg.norm(target[wrists] - last[wrists], axis=-1).max())
         n = int(np.clip(np.ceil(dist * BRIDGE_PER_UNIT), BRIDGE_MIN, BRIDGE_MAX))
         w = np.linspace(0, 1, n + 2, dtype=np.float32)[1:-1, None, None]
-        push(last[None] * (1 - w) + target[None] * w)
+        if not smooth:
+            push(last[None] * (1 - w) + target[None] * w)
+            return
+        span = n + 1  # 프레임 간격 수. 속도(프레임당)를 곡선 변수 기준으로 바꾼다
+        v0 = (last - pieces[-1][-2]) * span if len(pieces[-1]) >= 2 else np.zeros_like(last)
+        v1 = (nxt[1] - nxt[0]) * span if len(nxt) >= 2 else np.zeros_like(last)
+        h00, h10 = 2 * w ** 3 - 3 * w ** 2 + 1, w ** 3 - 2 * w ** 2 + w
+        h01, h11 = -2 * w ** 3 + 3 * w ** 2, w ** 3 - w ** 2
+        push(h00 * last[None] + h10 * v0[None] + h01 * target[None] + h11 * v1[None])
 
     for i, seg in enumerate(segs):
         a, b = int(seg["start"]), int(seg["end"])
         if i not in clips:
             part = motion[prev_end:b]
             if pending and len(part):
-                bridge(part[0])
+                bridge(part)
             push(part)
             out.append({"unit": seg["unit"], "start": cursor - (b - a), "end": cursor})
             pending = False
@@ -94,14 +118,14 @@ def splice_exemplars(motion, segs, clips, trim=0.0):
             head = motion[prev_end:a]
             if len(head):
                 if pending:
-                    bridge(head[0])
+                    bridge(head)
                 push(head)
             clip = np.asarray(clips[i], dtype=np.float32)
             s, e = active_span(clip, trim)
             body = clip[s:e]
             piece = motion[np.linspace(a, b - 1, len(body)).round().astype(int)].copy()
             piece[:, BODY_HANDS] = body
-            bridge(piece[0])
+            bridge(piece)
             start = cursor
             push(piece)
             out.append({"unit": seg["unit"], "start": start, "end": cursor})
@@ -110,7 +134,7 @@ def splice_exemplars(motion, segs, clips, trim=0.0):
     tail = motion[prev_end:]
     if len(tail):
         if pending:
-            bridge(tail[0])
+            bridge(tail)
         push(tail)
     return np.concatenate(pieces, 0).astype(np.float32), out
 
@@ -118,20 +142,23 @@ def splice_exemplars(motion, segs, clips, trim=0.0):
 class SentenceGenerator:
     def __init__(self, model, vocab, signers, context, stats, decoder, device="cpu", baseline=None,
                  mode="model", top_k=10, temperature=1.0, guidance=1.0, per_signer=1, down=4,
-                 word_source="model", word_trim=0.1):
+                 word_source="model", word_trim=0.1, word_fn=None):
+        """word_fn(WORD ID, seed) → (동작 [t, 125, 3], 토큰 목록) 또는 None(그 낱말을 못 만듦). word_model · word_tokens 용."""
         if mode not in ("model", "baseline"):
             raise ValueError("mode must be model or baseline")
-        if word_source not in ("model", "exemplar"):
-            raise ValueError("word_source must be model or exemplar")
+        if word_source not in WORD_SOURCES:
+            raise ValueError(f"word_source must be one of {WORD_SOURCES}")
         if word_source == "exemplar" and baseline is None:
             raise ValueError("word_source exemplar needs baseline.npz")
+        if word_source in WORD_MODEL_SOURCES and word_fn is None:
+            raise ValueError(f"word_source {word_source} needs a word model (word_run_dir)")
         if mode == "baseline" and baseline is None:
             raise ValueError("baseline mode needs baseline.npz")
         self.model, self.vocab, self.signers, self.context = model, vocab, signers, context
         self.stats, self.decoder, self.device, self.baseline = stats, decoder, torch.device(device), baseline
         self.mode, self.top_k, self.temperature, self.guidance = mode, top_k, temperature, guidance
         self.per_signer, self.down = per_signer, down
-        self.word_source, self.word_trim = word_source, float(word_trim)
+        self.word_source, self.word_trim, self.word_fn = word_source, float(word_trim), word_fn
 
     def known(self, units):
         if self.mode == "baseline":
@@ -155,14 +182,22 @@ class SentenceGenerator:
         return t, torch.tensor(signer_ids, dtype=torch.long, device=self.device), [len(s[0]) for s in schedules]
 
     @torch.no_grad()
-    def sample_tokens(self, schedules, signer_ids, seed=None):
+    def sample_tokens(self, schedules, signer_ids, seed=None, forced=None):
+        """forced: 일정표마다 위치별 고정 토큰 목록(-1은 뽑기) 또는 None."""
         conds, sig, lengths = self.condition_tensors(schedules, signer_ids)
+        fixed = None
+        if forced is not None:
+            arr = np.full((len(schedules), max(lengths)), -1, dtype=np.int64)
+            for i, f in enumerate(forced):
+                if f is not None:
+                    arr[i, :len(f)] = f
+            fixed = torch.from_numpy(arr).to(self.device)
         devices = [self.device.index or 0] if self.device.type == "cuda" else []
         with torch.random.fork_rng(devices=devices):
             if seed is not None:
                 torch.manual_seed(seed)
             out = self.model.generate(*conds, sig, top_k=self.top_k, temperature=self.temperature,
-                                      guidance=self.guidance)
+                                      guidance=self.guidance, forced=fixed)
         return [row[:n] for row, n in zip(out.tolist(), lengths)]
 
     @torch.no_grad()
@@ -178,6 +213,19 @@ class SentenceGenerator:
         segs = [{"unit": u, "start": int(a), "end": int(b)} for u, (a, b) in zip(units, spans)]
         return motion.astype(np.float32), [], segs
 
+    def _word_parts(self, units, seed):
+        """W: 단위 → {"motion": 단어 모델 동작 [t, 125, 3], "tokens": 앞뒤 쉬는 부분을 뺀 토큰}. 같은 단위는 한 번만 만든다."""
+        parts = {}
+        for k, unit in enumerate(dict.fromkeys(u for u in units if u.startswith("W:"))):
+            got = self.word_fn(unit[2:], None if seed is None else seed + k)
+            if got is None:
+                continue
+            motion, tokens = np.asarray(got[0], dtype=np.float32).reshape(-1, 125, 3), list(got[1])
+            s, e = active_span(motion[:, BODY_HANDS], self.word_trim)
+            t0, t1 = s // self.down, -(-e // self.down)
+            parts[unit] = {"motion": motion, "tokens": tokens[t0:t1] or tokens}
+        return parts
+
     def generate(self, units, signer=None, seed=None):
         units = list(units)
         known, unknown = self.known(units)
@@ -188,14 +236,24 @@ class SentenceGenerator:
             motion, tokens, segs = self._baseline(known)
             return {"fps": 30, "motion": motion, "tokens": tokens, "segments": segs, "source": "baseline",
                     "unknown_units": unknown}
-        schedule = make_schedule(known, self.stats)
+        words = self._word_parts(known, seed) if self.word_source in WORD_MODEL_SOURCES else {}
+        forced = None
+        if self.word_source == "word_tokens" and words:
+            schedule = make_schedule(known, self.stats, unit_tokens={u: len(p["tokens"]) for u, p in words.items()})
+            forced = [-1] * len(schedule[0])
+            for u, t0, t1 in schedule[2]:
+                if u in words:
+                    forced[t0:t1] = words[u]["tokens"]
+        else:
+            schedule = make_schedule(known, self.stats)
         if signer is not None:
             if signer not in self.signers:
                 raise ValueError(f"untrained signer: {signer}")
             names = [signer]
         else:
             names = sorted(self.signers) * self.per_signer
-        seqs = self.sample_tokens([schedule] * len(names), [self.signers[n] for n in names], seed)
+        seqs = self.sample_tokens([schedule] * len(names), [self.signers[n] for n in names], seed,
+                                  None if forced is None else [forced] * len(names))
         motions = [self.decode(s) for s in seqs]
         pick = 0
         if len(motions) > 1:
@@ -209,6 +267,10 @@ class SentenceGenerator:
                      if s["unit"].startswith("W:") and s["unit"] in self.baseline["motions"]}
             if clips:
                 motion, segs = splice_exemplars(motion, segs, clips, self.word_trim)
+        elif self.word_source == "word_model" and words:
+            # 단어 모델 동작은 아직 앞뒤 쉬는 부분이 붙어 있다. splice_exemplars가 word_trim으로 뺀다.
+            clips = {i: words[s["unit"]]["motion"][:, BODY_HANDS] for i, s in enumerate(segs) if s["unit"] in words}
+            motion, segs = splice_exemplars(motion, segs, clips, self.word_trim, smooth=True)
         return {"fps": 30, "motion": motion, "tokens": seqs[pick], "segments": segs,
                 "source": "model", "unknown_units": unknown}
 
@@ -238,8 +300,28 @@ def save_baseline(path, table, rest, gap):
                         gap=np.int64(gap), **arrays)
 
 
-def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, **sampling):
+def load_word_fn(word_run_dir, device, decoder):
+    """단어 GPT 묶음 → word_fn(WORD ID, seed). 문장 모델과 같은 자모표(코드북)인지 확인한다."""
+    from gen.infer import Generator
+    adapter = Generator(str(word_run_dir), device=device)._adapter
+    if getattr(adapter, "kind", None) != "word_gpt":
+        raise ValueError("word_run_dir must be a word_gpt bundle")
+    same = (adapter.down == decoder.down and adapter.nb_code == decoder.quantizer.nb_code and torch.equal(
+        adapter.decoder.quantizer.codebook.detach().cpu(), decoder.quantizer.codebook.detach().cpu()))
+    if not same:
+        raise ValueError("word model and sentence model use different VQ decoders")
+
+    def word_fn(item, seed):
+        if item not in adapter.classes:
+            return None
+        out = adapter.generate([item], seed, word_id=True)
+        return out["motion"], out["tokens"]
+    return word_fn
+
+
+def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, word_run_dir=None, **sampling):
     """run 폴더 → SentenceGenerator. vq_path를 주면 generator.json의 경로 대신 쓴다(해시는 그대로 확인).
+    word_run_dir: 단어 GPT 묶음 폴더 (word_source가 word_model · word_tokens일 때 필요).
 
     sampling: top_k(10), temperature(1.0), guidance(1.0), per_signer(1), word_source("model"), word_trim(0.1).
     generator.json에 "sampling"이 있으면 그것을 기본으로 쓰고, 인자로 준 값이 우선한다(서버는 인자를 못 넘김)."""
@@ -260,5 +342,10 @@ def load_sentence_generator(run_dir, device="cpu", mode="model", vq_path=None, *
     model, ck = (None, None) if mode == "baseline" else load_model(run / meta.get("checkpoint", "model.pt"), device)
     if model is not None and (ck["units"] != vocab_file["units"] or ck["nb_code"] != decoder.quantizer.nb_code):
         raise ValueError("checkpoint / vocab / decoder mismatch")
+    word_fn = None
+    if mode == "model" and sampling.get("word_source") in WORD_MODEL_SOURCES:
+        if not word_run_dir:
+            raise ValueError(f"word_source {sampling['word_source']} needs word_run_dir")
+        word_fn = load_word_fn(word_run_dir, device, decoder)
     return SentenceGenerator(model, vocab_file["units"], vocab_file["signers"], vocab_file["context"], stats,
-                             decoder, device, baseline, mode, down=vocab_file["down"], **sampling)
+                             decoder, device, baseline, mode, down=vocab_file["down"], word_fn=word_fn, **sampling)
