@@ -65,6 +65,15 @@ class ModelTests(unittest.TestCase):
         out = self.model.generate(*c, sig, guidance=2.0)
         self.assertEqual(tuple(out.shape), (3, 5))
         self.assertTrue(((out >= 0) & (out < 8)).all())
+        forced = torch.full((3, 5), -1, dtype=torch.long)
+        forced[:, 1:3] = torch.tensor([7, 6])
+        f = self.model.generate(*c, sig, guidance=2.0, forced=forced)
+        self.assertTrue((f[:, 1:3] == torch.tensor([7, 6])).all())  # 고정한 자리는 그 토큰
+        torch.manual_seed(5)
+        a = self.model.generate(*c, sig, forced=forced)
+        torch.manual_seed(5)
+        b = self.model.generate(*c, sig, forced=forced)
+        self.assertTrue(torch.equal(a, b))
         long = self.model.generate(*self.conds(1, 9), torch.tensor([1]))  # max_len 6보다 긴 일정표
         self.assertEqual(tuple(long.shape), (1, 9))
         with self.assertRaises(ValueError):
@@ -124,6 +133,16 @@ class MotionToolTests(unittest.TestCase):
         self.assertTrue(24 <= out[a, 60, 0] <= 43)  # 얼굴은 모델이 만든 그 구간에서 온다
         self.assertEqual(out.dtype, np.float32)
         self.assertLess(np.abs(np.diff(out[:, 13, 1])).max(), 0.35)  # 손목이 한 프레임에 크게 튀지 않는다
+        smooth, new2 = splice_exemplars(motion, segs, {1: clip}, trim=0.2, smooth=True)
+        self.assertEqual(new2, new)  # 곡선 이음도 길이 · 구간은 같다
+        np.testing.assert_allclose(smooth[a:b, :55], clip[start:end])
+        self.assertLess(np.abs(np.diff(smooth[:, 13, 1])).max(), 0.35)
+        ramp = np.zeros((60, 125, 3), np.float32)
+        ramp[:, 13, 1] = np.arange(60) * 0.02  # 일정한 속도로 움직이는 손목
+        lin, s1 = splice_exemplars(ramp, segs, {1: ramp[24:44, :55] + 0.0}, smooth=False)
+        cur, s2 = splice_exemplars(ramp, segs, {1: ramp[24:44, :55] + 0.0}, smooth=True)
+        acc = lambda m: np.abs(np.diff(m[:, 13, 1], 2)).max()
+        self.assertLessEqual(acc(cur), acc(lin) + 1e-6)  # 곡선은 속도를 이어 가속이 직선보다 작거나 같다
 
     def test_medoid(self):
         base = np.zeros((8, 55, 3), np.float32)
@@ -224,6 +243,38 @@ class TrainInferTests(unittest.TestCase):
         self.assertEqual(len(only_s["motion"]), 4 * len(only_s["tokens"]))
         with self.assertRaises(ValueError):
             load_sentence_generator(self.run_dir, "cpu", word_source="other")
+        with self.assertRaises(ValueError):  # 단어 모델 묶음 없이 word_model 은 안 된다
+            load_sentence_generator(self.run_dir, "cpu", word_source="word_model")
+
+        # word_model · word_tokens: 가짜 단어 모델(고정 토큰을 같은 디코더로 복원)로 W: 구간을 만든다
+        word_tokens = [5, 1, 2, 3, 4, 6, 7, 5]
+        calls = []
+
+        def fake_word(item, seed):
+            calls.append((item, seed))
+            return (gen.decode(word_tokens), word_tokens) if item == "WORD1" else None
+        for source in ("word_model", "word_tokens"):
+            wg = load_sentence_generator(self.run_dir, "cpu")
+            wg.word_source, wg.word_trim, wg.word_fn = source, 0.0, fake_word
+            o = wg.generate(["W:WORD1", "S:가", "W:WORD1"], seed=1)
+            self.assertEqual([s["unit"] for s in o["segments"]], ["W:WORD1", "S:가", "W:WORD1"])
+            self.assertTrue(np.isfinite(o["motion"]).all())
+            for seg in o["segments"]:
+                self.assertIs(type(seg["start"]), int)
+                self.assertTrue(0 <= seg["start"] < seg["end"] <= len(o["motion"]))
+            w = o["segments"][0]
+            if source == "word_model":  # 좌표 끼우기: W 구간 몸+손이 단어 모델 동작 그대로
+                np.testing.assert_allclose(o["motion"][w["start"]:w["end"], :55],
+                                           gen.decode(word_tokens)[:, :55], atol=1e-6)
+            else:  # 토큰 끼우기: W 자리 토큰이 단어 모델 토큰, motion 길이 = tokens × down
+                self.assertEqual(o["tokens"][w["start"] // 4:w["end"] // 4], word_tokens)
+                self.assertEqual(len(o["motion"]), 4 * len(o["tokens"]))
+                last = o["segments"][2]
+                self.assertEqual(o["tokens"][last["start"] // 4:last["end"] // 4], word_tokens)
+        self.assertEqual(calls, [("WORD1", 1), ("WORD1", 1)])  # 같은 W 단위는 한 번만 만든다
+        no_word = load_sentence_generator(self.run_dir, "cpu")
+        no_word.word_source, no_word.word_fn = "word_tokens", lambda item, seed: None
+        np.testing.assert_array_equal(no_word.generate(["W:WORD1", "S:가"], seed=1)["motion"], pooled["motion"])
 
         gen = load_sentence_generator(self.run_dir, "cpu")
         report = run_eval(gen, self.sel["test"], "test", gen.decode, log=lambda *_: None)

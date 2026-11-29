@@ -55,11 +55,13 @@ class SentenceGPT(nn.Module):
         return self.head(self.norm(h))
 
     @torch.no_grad()
-    def generate(self, cur, prev, nxt, phase_a, phase_b, signer, top_k=10, temperature=1.0, guidance=1.0):
+    def generate(self, cur, prev, nxt, phase_a, phase_b, signer, top_k=10, temperature=1.0, guidance=1.0,
+                 forced=None):
         """조건 일정표 [B, L] → 토큰 [B, L]. L > max_len이면 마지막 max_len 위치만 보고 이어 쓴다(창 밀기).
 
         guidance != 1: 같은 위치에서 null 조건(cur=<null>, prev/next=<none>, phase · 화자는 그대로) 예측과의
-        차이를 키운다."""
+        차이를 키운다.
+        forced [B, L]: 0 이상인 위치는 뽑지 않고 그 토큰을 그대로 쓴다(-1은 뽑기). 뒤 위치는 그 토큰을 보고 이어 쓴다."""
         B, L = cur.shape
         conds = [cur, prev, nxt, phase_a, phase_b]
         if guidance != 1.0:
@@ -75,6 +77,8 @@ class SentenceGPT(nn.Module):
             if guidance != 1.0:
                 logits = logits[B:] + guidance * (logits[:B] - logits[B:])
             out[:, t] = sample_next(logits, top_k, temperature)
+            if forced is not None:
+                out[:, t] = torch.where(forced[:, t] >= 0, forced[:, t], out[:, t])
             if t + 1 < L:
                 inputs[:, t + 1] = out[:, t].repeat(n // B)
         return out
