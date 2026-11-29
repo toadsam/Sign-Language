@@ -182,7 +182,7 @@ async function boot() {
   }
   function tickWipe(dt) {
     if (!tr) return;
-    tr.p = Math.min(1, tr.p + dt / 1.5);
+    tr.p = Math.min(1, tr.p + dt / .8);
     const p = tr.p;
     tr.els.forEach((g, k) => {
       const o = p < .5 ? 1 - easeInOut(span(p, k * .07, .34 + k * .07)) : -easeInOut(span(p, .56 + k * .07, .86 + k * .07));

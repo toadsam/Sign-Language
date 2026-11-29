@@ -14,7 +14,7 @@ export function waitScene(ctx) {
     enter() {
       V = village(ctx, {}, V); V.shops.forEach(s => { s.paint.value = 1; }); V.plateU.value = 1;
       ctx.phone.show('translator-play'); RP = realPhone(ctx, RP);
-      hud.title('수어<span class="accent">링고</span>', '한국어 문장을 3D 수어로 만들어 주는 AI 학습 앱<br><b>곧 시작합니다</b> · 수어지교 팀');
+      hud.title('수어<span class="accent">링고</span>', '한국어 문장을 3D 수어로 만들어 주는 AI 학습 앱<br><b>곧 시작합니다</b> · 수어링고 팀');
     },
     update(t) {
       // 앞쪽 반원 안에서만 천천히 좌우로 오간다 (뒤로 돌면 건물 뒷면과 폰 뒷면이 보인다)

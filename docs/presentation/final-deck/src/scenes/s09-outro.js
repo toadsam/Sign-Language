@@ -27,7 +27,7 @@ export function outroScene(ctx) {
       ] : null);
       if (ctx.crossed(1)) V.shops.forEach(s => ctx.fx.burst(s.top, 14, { speed: 1.4, colors: [COLOR.coral, COLOR.yellow, COLOR.mint] }));
       names.forEach((s, i) => { const k = backOut(span(t, B[0] + .5 + i * .3, B[0] + 1.2 + i * .3)); s.visible = k > 0; s.material.opacity = Math.min(1, k); });
-      hud.title(t > B[0] + 1.8 ? '감사합니다' : null, '수어지교 팀 · 정재훈 · 박지헌 · 류승현 · 유승혁');
+      hud.title(t > B[0] + 1.8 ? '감사합니다' : null, '수어링고 팀 · 정재훈 · 박지헌 · 류승현 · 유승혁');
       act(ctx, V.guide, t, { talks: B, emotes: [{ at: B[0] + 1.4, kind: 'clap' }] });
     },
   };
