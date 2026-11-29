@@ -36,7 +36,7 @@ export function usecaseScene(ctx) {
       const at = tN + 1.5 + i * .35, fy = NEWC[from][1];
       L.push({ k: 'uc', at, x: IX, y, rx: IRX, ry: 74, text: n, tone: kind === 'extend' ? 'yellow' : 'plain', size: 25, noTape: true });
       const a = edge(NX, fy, NRX, 92, IX, y), b = edge(IX, y, IRX, 74, NX, fy);
-      L.push({ k: 'line', at: at + .1, pts: kind === 'extend' ? [b, a] : [a, b], tone: 'new', dash: [12, 9], arrow: 'end', open: true, width: 2.4, label: `«${kind}»`, lsize: 20, labelAt: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 18] });
+      L.push({ k: 'line', at: at + .1, pts: kind === 'extend' ? [b, a] : [a, b], tone: 'new', dash: [12, 9], arrow: 'end', open: true, width: 2.4, label: `«${kind}»`, lsize: 20, labelAt: Math.hypot(b[0] - a[0], b[1] - a[1]) < 150 ? [(a[0] + b[0]) / 2 + 50, (a[1] + b[1]) / 2 - 56] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 18] });   // 선이 짧으면 이름표가 타원에 걸려서 위로 뺀다
     });
     for (const y of [200, 410, 1080]) L.push({ k: 'line', at: tN + 3.6, pts: [[AI[0] - 50, AI[1] - 30], edge(IX, y, IRX, 74, AI[0], AI[1])], tone: 'new', width: 2.6 });
     L.push({ k: 'text', at: tN + 3.8, x: 1200, y: 1262, text: '회색: 1학기부터 · 산호색: 이번 학기 · 노랑: 실패할 때', size: 24, weight: 400, fam: 'body', color: '#6B5D4F' });

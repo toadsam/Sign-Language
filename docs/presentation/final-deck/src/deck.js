@@ -169,10 +169,11 @@ function arrowHead(g, at, dir, { color = INK, size = 22, open = false, width = 3
   g.restore();
 }
 const TXT_SCALE = 1.15;      // 프로젝터에서 읽히게 판 위 글자를 키운다 (칸이 좁으면 maxW 로 줄어든다)
-function txt(g, s, x, y, { size = 34, weight = 700, fam = 'story', color = INK, align = 'center', base = 'middle', maxW = 0 } = {}) {
+function txt(g, s, x, y, { size = 34, weight = 700, fam = 'story', color = INK, align = 'center', base = 'middle', maxW = 0, halo = '' } = {}) {
   size = Math.round(size * TXT_SCALE);
   g.font = F(weight, size, fam); g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
   if (maxW && g.measureText(s).width > maxW) { const k = maxW / g.measureText(s).width; g.font = F(weight, Math.floor(size * k), fam); }
+  if (halo) { g.save(); g.strokeStyle = halo; g.lineWidth = size * .5; g.lineJoin = 'round'; g.strokeText(s, x, y); g.restore(); }   // 글자 둘레를 종이색으로 — 뒤로 지나가는 선(생명선 등)이 글자를 뚫지 않게
   g.fillText(s, x, y);
 }
 /** 「새로」 테이프 */
@@ -290,7 +291,7 @@ function drawItem(g, it, upto) {
       if (upto > .3) {
         g.save(); g.globalAlpha *= smooth((upto - .3) / .5);
         const lx = it.self ? it.x0 + 104 : (it.x0 + it.x1) / 2;
-        txt(g, (it.n ? it.n + '. ' : '') + it.text, lx, it.y - 22, { size: it.size || 24, weight: it.reply ? 400 : 700, fam: it.reply ? 'body' : 'story', color: c, align: it.self ? 'left' : 'center' });
+        txt(g, (it.n ? it.n + '. ' : '') + it.text, lx, it.y - 22, { size: it.size || 24, weight: it.reply ? 400 : 700, fam: it.reply ? 'body' : 'story', color: c, align: it.self ? 'left' : 'center', halo: '#FDFBF4' });
         g.restore();
       }
       break;
@@ -302,7 +303,7 @@ function drawItem(g, it, upto) {
       txt(g, it.title, x + 46, y + 23, { size: 26, color: '#C9573A' });
       for (const gd of it.guards || []) {
         if (gd.line) roughLine(g, [[x, gd.y - 26], [x + w, gd.y - 26]], { color: '#C9573A', width: 2.2, dash: [12, 10], seed: seed + gd.y });
-        txt(g, gd.text, x + 110, gd.y, { size: 24, weight: 700, color: '#C9573A', align: 'left' });
+        txt(g, gd.text, x + 110, gd.y, { size: 24, weight: 700, color: '#C9573A', align: 'left', halo: '#FDFBF4' });
       }
       break;
     }
@@ -311,7 +312,7 @@ function drawItem(g, it, upto) {
       washBlob(g, x, y, 30, 30, '#FFC83D', { seed, alpha: .12, layers: 14 });
       roughPath(g, ellipsePts(x, y, 26, 26, 24), { color: INK, width: 3, seed: seed + 1 });
       txt(g, it.text, x, y + 1, { size: 30 });
-      if (it.sub) txt(g, it.sub, x, y + 50, { size: 21, weight: 400, fam: 'body', color: SOFT });
+      if (it.sub) txt(g, it.sub, x, y + 50, { size: 21, weight: 400, fam: 'body', color: SOFT, halo: '#FDFBF4' });
       break;
     }
     case 'note': {      // 접힌 쪽지
@@ -456,7 +457,7 @@ export class Diagram {
     if (it.k === 'msg' && !it.self) {
       const col = segColor(it);
       this._seg([it.x0, it.y], [it.x1, it.y], at, dur, { color: col, seed, dash: it.reply ? [14, 10] : null, head: true, open: !!it.reply });
-      this._label((it.n ? it.n + '. ' : '') + it.text, (it.x0 + it.x1) / 2, it.y - 24, at + dur * .3, { size: it.size || 24, weight: it.reply ? 400 : 700, fam: it.reply ? 'body' : 'story', color: col, bg: false });
+      this._label((it.n ? it.n + '. ' : '') + it.text, (it.x0 + it.x1) / 2, it.y - 24, at + dur * .3, { size: it.size || 24, weight: it.reply ? 400 : 700, fam: it.reply ? 'body' : 'story', color: col });   // 종이색 바탕을 깔아 생명선이 글자를 뚫지 않게 (bg 기본값)
       this.dots.push({ it, at, dur });
       return;
     }
@@ -484,7 +485,7 @@ export class Diagram {
       case 'uc': b = [it.x - it.rx - P, it.y - it.ry - P - 30, 2 * it.rx + 2 * P + 40, 2 * it.ry + 2 * P + 30]; break;
       case 'actor': b = [it.x - 200, it.y - 110, 400, 280]; break;
       case 'pkg': b = [it.x - P, it.y - 70, it.w + 2 * P, it.h + 70 + P]; break;
-      case 'tag': b = [it.x - 70, it.y - 50, 140, 140]; break;
+      case 'tag': b = [it.x - 110, it.y - 50, 220, 140]; break;   // 설명 글자가 잘리지 않게 넉넉히
       case 'stamp': b = [it.x - 340, it.y - 90, 680, 180]; break;
       case 'img': b = [it.x - P, it.y - P, it.w + 2 * P + 30, it.h + 2 * P + 40]; break;
       case 'text': {
@@ -603,6 +604,11 @@ export function village(ctx, { phoneAt = [-6.1, 0, .9], guideAt = [-7.5, 0, 1.7]
   const back = new THREE.Group(); back.add(plate, plateL); root.add(back);
   const shops = NEW.map(n => { const s = makeShop({ ...n, z: BACKZ, w: 2.3, h: 1.7, d: 1.8 }); s.group.position.y = LIFT; back.add(s.group); return s; });
   shops.forEach(s => { s.top.y += LIFT; s.front.y += LIFT; s.door.y += LIFT; });
+  // 이름표를 지붕 위로 차례로 쌓는다: 설명 → 이름 → 맡은 사람. 「맡은 사람」을 발치에 두면 앞줄 건물 이름표 · GPU 서버 표와 겹치고, 설명은 지붕 꼭대기에 가려졌다
+  shops.forEach(s => {
+    const sub = s.group.children[s.group.children.indexOf(s.sign) + 1], h = 1.7;
+    sub.position.y = FLOOR + h + 1.32; s.sign.position.y = FLOOR + h + 1.72; s.who.position.set(0, FLOOR + h + 2.1, 0);
+  });
   return { root, guide, old, wall, back, plate, plateU, plateL, shops };
 }
 

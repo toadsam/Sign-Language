@@ -64,13 +64,15 @@ export function classScene(ctx) {
     // 묶음 사이 (HTTP)
     E(a0 + 1.7, [[610, 840], [660, 840], [660, 250], [728, 250]], { tone: 'new', width: 3.4, label: 'HTTP', labelAt: [660, 470], lsize: 18 });
     E(a0 + 1.75, [[1500, 450], [1545, 450], [1545, 250], [1608, 250]], { tone: 'new', width: 3.4, label: 'HTTP', labelAt: [1545, 350], lsize: 18 });
-    L.push({ k: 'text', at: a0 + 1.9, x: 640, y: 1290, text: '- 필드 · + 메서드 · → 연관(가진다/부른다) · ⇢ 구현 · 1 · 0..1 · * 다중성', size: 20, weight: 400, fam: 'body', color: '#6B5D4F' });
+    // 범례는 백엔드 묶음 안 왼쪽 아래에 두 줄로 (한 줄이면 묶음 테두리와 계약 쪽지에 걸린다)
+    L.push({ k: 'text', at: a0 + 1.9, x: 970, y: 1250, text: '- 필드 · + 메서드 · → 연관(가진다/부른다)', size: 20, weight: 400, fam: 'body', color: '#6B5D4F' });
+    L.push({ k: 'text', at: a0 + 1.9, x: 970, y: 1284, text: '⇢ 구현 · 1 · 0..1 · * 다중성', size: 20, weight: 400, fam: 'body', color: '#6B5D4F' });
     // 계약 번호표 (b2)
     const tg = B[1] + .6;
     L.push({ k: 'tag', at: tg, x: 660, y: 560, text: '⑤', sub: 'API JSON' });
-    L.push({ k: 'tag', at: tg + .25, x: 1545, y: 520, text: '⑤' });
-    L.push({ k: 'tag', at: tg + .5, x: 2370, y: 985, text: '①', sub: '동작 데이터' });
-    L.push({ k: 'tag', at: tg + .75, x: 2370, y: 750, text: '②', sub: '토큰 · decode' });
+    L.push({ k: 'tag', at: tg + .25, x: 1545, y: 300, text: '⑤' });
+    L.push({ k: 'tag', at: tg + .5, x: 2370, y: 985, text: '①', sub: '동작' });
+    L.push({ k: 'tag', at: tg + .75, x: 2370, y: 750, text: '②', sub: '토큰' });
     L.push({ k: 'tag', at: tg + 1, x: 1580, y: 455, text: '③', sub: 'generate' });
     L.push({ k: 'tag', at: tg + 1.25, x: 1580, y: 830, text: '④', sub: 'score' });
     L.push({ k: 'note', at: tg + 1.6, x: 1180, y: 1188, w: 1170, h: 110, title: '계약 ①~⑤ — docs/contracts.md · 형식을 바꿀 때는 팀 승인', lines: [], fill: '#FFF3C4' });

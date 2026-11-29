@@ -55,7 +55,7 @@ export function seq2Scene(ctx) {
       A = A || new Diagram(8, 4.5, seqItems()); A.group.position.set(0, .5, 1);
       Bd = Bd || new Diagram(8, 4.5, depItems()); Bd.group.position.set(9.4, .5, .4); Bd.group.rotation.y = -.12;
       stage.root.add(A.group, Bd.group); stage.disc.visible = false;
-      const a = A.frame(0, 0, 2400, 1350), b = Bd.frame(0, 0, 2400, 1350);
+      const a = A.frame(0, 0, 2400, 1350, { down: .12 }),   /* 판을 조금 내려 왼쪽 위 제목이 생명선 머리를 가리지 않게 */ b = Bd.frame(0, 0, 2400, 1350);
       this.camera = [{ at: 0, ...a }, { at: B[1] + 2.2, ...b, pos: [b.pos[0] + 1.1, b.pos[1], b.pos[2]], dur: 2 }];
     },
     update(t) {
