@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/deploy-pages.yml"
       - "frontendcodes/**"
+      - "docs/presentation/final-deck/**"
   workflow_dispatch:
 
 permissions:
@@ -45,6 +46,10 @@ jobs:
 
       - name: Build web app
         run: npm run build:web
+
+      - name: Add final presentation (/ppt)
+        # 최종 발표 자료를 …/Sign-Language/ppt/ 로. AI Hub 파생물(data/)과 글꼴(vendor/)은 올리지 않는다 (tools/build-web.cjs)
+        run: node ../docs/presentation/final-deck/tools/build-web.cjs dist/ppt
 
       - name: Add GitHub Pages fallback
         run: |

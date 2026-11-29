@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수어링고 최종 발표</title>
+<!-- 글꼴과 Three.js 는 vendor/ 에서 (node tools/vendor.cjs). 발표장 인터넷이 없어도 열린다 -->
+<style>
+  @font-face { font-family: 'Gowun Batang'; font-weight: 400; src: url(vendor/fonts/GowunBatang_400Regular.ttf) format('truetype'); font-display: block }
+  @font-face { font-family: 'Gowun Batang'; font-weight: 700; src: url(vendor/fonts/GowunBatang_700Bold.ttf) format('truetype'); font-display: block }
+  @font-face { font-family: 'Gowun Dodum'; font-weight: 400; src: url(vendor/fonts/GowunDodum_400Regular.ttf) format('truetype'); font-display: block }
+  /* 색칠 마을 시안과 같은 종이 · 먹 · 물감 (app-tour 와 같은 값) */
+  :root {
+    --paper: #FBF5E6; --card: #FFFDF6; --ink: #2E2620; --ink-soft: #6B5D4F;
+    --yellow: #FFC83D; --yellow-soft: #FFE08A; --coral: #F2937A; --coral-deep: #C9573A; --leaf: #93C47D; --sky: #A9CFEA; --mint: #7CC6A4;
+    --story: 'Gowun Batang', 'Batang', serif; --body: 'Gowun Dodum', 'Malgun Gothic', sans-serif;
+    --hand-r: 255px 18px 225px 18px / 18px 225px 18px 255px;
+    --shadow: 0 14px 28px -16px rgba(46, 38, 32, .55);
+  }
+  * { box-sizing: border-box }
+  html, body { height: 100%; margin: 0; overflow: hidden; color: var(--ink); font-family: var(--body); background: var(--paper); -webkit-font-smoothing: antialiased }
+  #bg { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none }
+  #stage { position: fixed; inset: 0; z-index: 1 }
+  #stage canvas { display: block; cursor: grab }
+  #grain { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: .16;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .47  0 0 0 0 .36  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") }
+
+  .hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; transition: opacity .4s }
+  header { position: absolute; left: 36px; right: 36px; top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 20px }
+  .brand { font-family: var(--story); font-weight: 700; font-size: 18px; white-space: nowrap }
+  .brand b { background: linear-gradient(transparent 55%, var(--yellow-soft) 55%, var(--yellow-soft) 90%, transparent 90%); padding: 0 2px }
+  .brand span { font-family: var(--body); font-weight: 400; color: var(--ink-soft); font-size: 14px; margin-left: 8px }
+  .sects { display: flex; gap: 6px; pointer-events: auto }
+  .sects button { font-family: var(--story); font-weight: 700; font-size: 14px; background: transparent; border: 1.8px solid rgba(46,38,32,.35); color: var(--ink-soft); border-radius: var(--hand-r); padding: 5px 12px; cursor: pointer; transition: background .4s, color .4s, border-color .4s; white-space: nowrap }
+  .sects button i { font-style: normal; margin-right: 4px }
+  .sects button.done { color: var(--ink); border-color: var(--ink); background: rgba(255,224,138,.45) }
+  .sects button.on { color: var(--ink); border-color: var(--ink); background: var(--yellow); box-shadow: var(--shadow) }
+
+  /* 왼쪽 위 제목 */
+  .head { position: absolute; left: 44px; top: 82px; max-width: 44vw; opacity: 0; transform: translateY(-8px); transition: opacity .35s, transform .5s cubic-bezier(.3,1.4,.5,1) }
+  .head.show { opacity: 1; transform: none }
+  .head .k { font-family: var(--body); font-size: 16px; color: var(--coral-deep); letter-spacing: .04em; margin-bottom: 4px }
+  .head h2 { font-family: var(--story); font-weight: 700; font-size: clamp(28px, 2.6vw, 46px); line-height: 1.2; margin: 0; letter-spacing: -.01em }
+  .head h2 .ch { display: inline-block; animation: write .4s ease-out both; white-space: pre }
+
+  /* 표지 제목 */
+  .title { position: absolute; left: 64px; bottom: 130px; max-width: 52vw }
+  .title .kicker { font-family: var(--body); font-size: 18px; color: var(--ink-soft); margin-bottom: 12px; animation: rise .8s .1s both }
+  .title h1 { font-family: var(--story); font-weight: 700; font-size: clamp(56px, 7vw, 120px); line-height: 1.06; margin: 0 0 18px; letter-spacing: -.02em }
+  .title h1 .ch { display: inline-block; animation: write .5s ease-out both }
+  .title h1 .accent { background: linear-gradient(var(--yellow-soft), var(--yellow-soft)) no-repeat 0 82% / 0% 34%; animation: marker .9s 1.3s cubic-bezier(.3,.9,.4,1) forwards; padding: 0 4px }
+  .title p { font-size: clamp(18px, 1.35vw, 24px); line-height: 1.7; color: var(--ink-soft); margin: 0; max-width: 34em; animation: rise .8s .7s both }
+  .title p b { font-family: var(--story); color: var(--ink) }
+  .title.hidden { display: none }
+
+  /* 큰 숫자 */
+  .figure { position: absolute; right: 52px; top: 50%; transform: translateY(-50%) rotate(1.2deg) scale(.85); opacity: 0; transition: opacity .3s, transform .55s cubic-bezier(.3,1.4,.5,1);
+    background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); padding: 22px 30px 18px; box-shadow: var(--shadow); text-align: right; min-width: 230px; isolation: isolate }
+  .figure::before { content: ''; position: absolute; right: 18px; top: 16px; width: 70%; height: 62%; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: radial-gradient(ellipse at 45% 50%, var(--yellow-soft) 55%, rgba(255,224,138,.55) 75%, rgba(255,224,138,0) 100%); z-index: -1; opacity: .95 }      /* SVG 번짐 필터는 숫자가 굴러갈 때마다 다시 계산돼 렉이 커서 뺐다 */
+  .figure.show { opacity: 1; transform: translateY(-50%) rotate(1.2deg) scale(1) }
+  .figure.bump { animation: wobble .5s }
+  .figure .big { font-family: var(--story); font-weight: 700; font-size: clamp(52px, 5.4vw, 96px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+  .figure .big small { font-size: .34em; color: var(--ink-soft); font-weight: 400; margin-left: .15em; font-family: var(--body) }
+  .figure .lab { font-family: var(--body); font-size: 17px; color: var(--ink-soft); margin-top: 10px }
+
+  .note { position: absolute; right: 44px; bottom: 74px; max-width: 440px; background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); padding: 14px 22px 16px; box-shadow: var(--shadow);
+    font-size: 17px; line-height: 1.65; rotate: .8deg; opacity: 0; transform: translateY(18px); transition: opacity .3s, transform .5s cubic-bezier(.3,1.4,.5,1) }
+  .note::before { content: ''; position: absolute; top: -10px; right: 26px; width: 50px; height: 18px; background: rgba(255,224,138,.85); transform: rotate(6deg) }
+  .note.show { opacity: 1; transform: none }
+  .note.bump { animation: wobble .5s }
+  .note h4 { margin: 0 0 4px; font-family: var(--story); font-size: 18px }
+  .note b { font-family: var(--story); font-weight: 700; font-size: 1.1em }
+  .note .row { display: flex; justify-content: space-between; gap: 18px; border-bottom: 1.5px dashed rgba(46,38,32,.22); padding: 2px 0 }
+  .note .row:last-of-type { border-bottom: 0 }
+  .note .src { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 6px }
+  .badge { position: absolute; left: 44px; bottom: 74px; background: rgba(242,147,122,.95); color: #FFFDF6; padding: 8px 18px; rotate: -1.5deg; font-family: var(--story); font-weight: 700; font-size: 18px; opacity: 0; transition: opacity .3s; max-width: 52vw }
+  .badge.show { opacity: 1 }
+  .lists { position: absolute; left: 56px; top: 170px; display: flex; flex-direction: column; gap: 20px; width: max-content; max-width: 94vw }
+  .lists[hidden] { display: none }
+  .lists .col { width: 420px; background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); padding: 18px 24px 20px; box-shadow: var(--shadow); animation: cardin .8s cubic-bezier(.3,1.4,.5,1) both; position: relative }
+  .lists .col:nth-child(1) { rotate: -1deg } .lists .col:nth-child(2) { rotate: .8deg }
+  .lists .col::before { content: ''; position: absolute; top: -11px; left: 30px; width: 60px; height: 20px; background: rgba(255,224,138,.85); transform: rotate(-5deg) }
+  .lists h3 { margin: 0 0 8px; font-family: var(--story); font-size: 24px; display: inline-block; padding: 0 4px }
+  .lists .done h3 { background: linear-gradient(transparent 55%, #BFE3CF 55%, #BFE3CF 92%, transparent 92%) }
+  .lists .todo h3 { background: linear-gradient(transparent 55%, var(--yellow-soft) 55%, var(--yellow-soft) 92%, transparent 92%) }
+  .lists ul { list-style: none; margin: 0; padding: 0; font-size: 18px; line-height: 1.55 }
+  .lists li { position: relative; padding: 4px 0 4px 30px; animation: rise .5s both }
+  .lists li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 5px 3px 6px 4px }
+  .lists .done li::before { background: var(--mint) }
+  .lists .todo li::before { border-style: dashed; border-color: var(--ink-soft) }
+  .link { position: absolute; right: 44px; bottom: 74px; font-family: var(--story); font-weight: 700; font-size: 22px; color: var(--ink); text-decoration: none; background: var(--yellow); border: 2.2px solid var(--ink); border-radius: var(--hand-r); padding: 14px 28px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .3s }
+  .link.show { opacity: 1; pointer-events: auto }
+
+  /* 아래: 박자 점 */
+  footer { position: absolute; right: 40px; bottom: 22px; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-soft) }
+  .beats { display: flex; gap: 7px }
+  .beats i { width: 11px; height: 11px; border-radius: 50%; border: 1.6px solid var(--ink); transition: background .3s }
+  .beats i.done { background: var(--yellow) }
+  .beats i.on { background: var(--coral) }
+  .count { font-family: var(--story); font-weight: 700; min-width: 54px; text-align: right }
+  .keys kbd { font-family: var(--story); font-weight: 700; background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px 4px 9px 5px; padding: 0 6px; margin: 0 2px; color: var(--ink) }
+
+  /* 대본 보기 (N): 발표자 창을 못 띄울 때 */
+  .notes { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 8; width: min(900px, 80vw); background: rgba(46,38,32,.88); color: #FFFDF6; border-radius: 16px; padding: 16px 22px; font-size: 19px; line-height: 1.6 }
+  .notes[hidden] { display: none }
+
+  #wipe { position: fixed; inset: 0; z-index: 6; pointer-events: none }
+  #wipe svg { position: absolute; left: 0; top: 0; width: 50%; height: 50%; transform: scale(2); transform-origin: 0 0 }      /* 붓 자국 필터를 절반 해상도로 계산하고 키운다 (가장자리가 원래 번져서 티가 안 난다) */
+  #wipe .label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0; font-family: var(--story); font-weight: 700; font-size: clamp(40px, 5vw, 78px); text-align: center; white-space: nowrap }
+  #wipe .label small { display: block; font-family: var(--body); font-weight: 400; font-size: .32em; color: var(--ink-soft); margin-bottom: 10px; letter-spacing: .08em }
+  #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; align-content: center; gap: 12px; background: var(--paper); font-family: var(--story); font-weight: 700; font-size: 24px; transition: opacity .7s }
+  #loading.done { opacity: 0; pointer-events: none }
+  #toast { position: fixed; left: 50%; bottom: 92px; z-index: 8; background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); font-family: var(--story); font-weight: 700; font-size: 17px; padding: 12px 22px;
+    transform: translateX(-50%) translateY(130px) rotate(-2deg); transition: transform .55s cubic-bezier(.3,1.4,.5,1); pointer-events: none; box-shadow: var(--shadow); white-space: nowrap }
+  #toast.show { transform: translateX(-50%) rotate(-1deg) }
+
+
+  /* 한눈에 보기 (G): 장면 카드 10장, 박자 썸네일을 눌러 바로 간다 */
+  .gridBtn { font-family: var(--story); font-weight: 700; font-size: 14px; background: var(--card); border: 1.8px solid var(--ink); border-radius: var(--hand-r); padding: 5px 12px; cursor: pointer; pointer-events: auto; margin-left: 10px }
+  .gridBtn:hover { background: var(--yellow-soft) }
+  #grid { position: fixed; inset: 0; z-index: 8; background: rgba(251,245,230,.93); backdrop-filter: blur(3px); display: grid; grid-template-rows: auto 1fr; padding: 26px 36px 24px; gap: 16px; opacity: 0; pointer-events: none; transition: opacity .3s }
+  #grid.show { opacity: 1; pointer-events: auto }
+  #grid .top { display: flex; align-items: baseline; gap: 18px }
+  #grid .top h2 { font-family: var(--story); font-size: 34px; margin: 0 }
+  #grid .top span { color: var(--ink-soft); font-size: 16px }
+  #grid .top button { margin-left: auto; font-family: var(--story); font-weight: 700; font-size: 16px; background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); padding: 8px 18px; cursor: pointer }
+  #grid .cards { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); gap: 18px; min-height: 0 }
+  .sc { position: relative; background: var(--card); border: 2px solid var(--ink); border-radius: var(--hand-r); padding: 12px 14px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; min-height: 0; transform: translateY(14px) rotate(var(--r)); opacity: 0; transition: transform .45s cubic-bezier(.3,1.4,.5,1), opacity .35s }
+  #grid.show .sc { transform: rotate(var(--r)); opacity: 1 }
+  .sc::before { content: ''; position: absolute; top: -10px; left: 50%; width: 54px; height: 18px; margin-left: -27px; background: rgba(255,224,138,.85); transform: rotate(-4deg) }
+  .sc.on { outline: 4px solid var(--coral); outline-offset: 3px }
+  .sc .hd { display: flex; align-items: baseline; gap: 8px }
+  .sc .hd b { font-family: var(--story); font-size: 26px; line-height: 1 }
+  .sc .hd strong { font-family: var(--story); font-size: 18px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .sc .hd em { font-style: normal; font-size: 12px; color: var(--coral-deep); white-space: nowrap }
+  .sc .big { flex: 1; min-height: 0; border-radius: 10px; border: 1.5px solid rgba(46,38,32,.3); background: var(--paper) center / cover no-repeat; cursor: pointer; transition: transform .2s }
+  .sc .big:hover { transform: scale(1.02) }
+  .sc .bt { font-size: 13px; color: var(--ink-soft); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .sc .beats { display: flex; gap: 6px }
+  .sc .beats button { flex: 1 1 0; max-width: 84px }
+  .sc .beats button { flex: 1; height: 30px; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper) center / cover no-repeat; cursor: pointer; padding: 0; font-family: var(--story); font-weight: 700; font-size: 13px; color: var(--ink); text-shadow: 0 0 3px #FFFDF6, 0 0 3px #FFFDF6 }
+  .sc .beats button.on { outline: 3px solid var(--coral); outline-offset: 1px }
+  .sc .beats button:hover { transform: translateY(-2px) }
+
+  /* 12분 진행 띠 (T) */
+  .prog { position: absolute; left: 36px; right: 36px; top: 66px; height: 14px }
+  .prog .track { position: absolute; left: 0; right: 0; top: 6px; border-top: 2px dashed rgba(46,38,32,.22) }
+  .prog .fill { position: absolute; left: 0; top: 2px; height: 10px; width: 0; background: linear-gradient(90deg, #FFE08A, #FFC83D); border-radius: 40% 30% 45% 35% / 50% 40% 55% 45%; opacity: .85; transition: width .9s cubic-bezier(.3,1,.4,1) }
+  .prog .ticks i { position: absolute; top: 0; width: 2px; height: 14px; background: rgba(46,38,32,.35); border-radius: 2px; transform: rotate(8deg) }
+  .prog .dot { position: absolute; top: -1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--mint); border: 2px solid var(--ink); transition: left .25s linear, background .4s }
+  .prog .dot.late { background: var(--coral) }
+  .prog .time { position: absolute; right: 0; top: 16px; font-family: var(--story); font-weight: 700; font-size: 12px; color: var(--ink-soft) }
+  .head { top: 96px }
+  body.noprog .prog { display: none }
+  body.noprog .head { top: 82px }
+
+  /* 레이저 포인터 (L): 물감 점 + 누르면 번짐 */
+  #laser { position: fixed; left: -14px; top: -14px; width: 28px; height: 28px; z-index: 9; pointer-events: none; opacity: 0; transition: opacity .35s }
+  #laser::before { content: ''; position: absolute; inset: 0; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: radial-gradient(circle at 42% 40%, #FFB3A0 0%, #F2937A 45%, rgba(242,147,122,.55) 70%, rgba(242,147,122,0) 100%); animation: blob 2.4s ease-in-out infinite }
+  #laser::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid rgba(201,87,58,.45); animation: ring 1.6s ease-out infinite }
+  @keyframes blob { 50% { border-radius: 58% 42% 52% 48% / 45% 55% 45% 55%; transform: scale(1.08) rotate(20deg) } }
+  @keyframes ring { from { transform: scale(.6); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
+  .splash { position: fixed; z-index: 9; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;
+    background: radial-gradient(circle, rgba(242,147,122,.55) 0%, rgba(242,147,122,.35) 45%, rgba(242,147,122,.12) 62%, rgba(242,147,122,0) 72%); transform: rotate(var(--rot)) scale(.2); animation: splash 1.5s cubic-bezier(.2,.9,.3,1) forwards }
+  .splash::after { content: ''; position: absolute; inset: 18%; border-radius: 52% 48% 60% 40% / 45% 58% 42% 55%; border: 3px solid rgba(201,87,58,.55) }
+  @keyframes splash { 40% { transform: rotate(var(--rot)) scale(1); opacity: 1 } to { transform: rotate(var(--rot)) scale(1.25); opacity: 0 } }
+  #stage canvas { cursor: none }
+  body.nolaser #stage canvas { cursor: default }
+
+  /* 대기 화면 (W · ?wait) */
+  body.waiting header, body.waiting footer, body.waiting .prog, body.waiting .head { opacity: 0; pointer-events: none }
+  body.waiting .title { top: 54px; bottom: auto }
+  body.nohud .hud { opacity: 0 }
+  @keyframes write { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+  @keyframes marker { to { background-size: 100% 34% } }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+  @keyframes wobble { 25% { rotate: -2deg } 50% { rotate: 2deg } 75% { rotate: -1deg } }
+  @keyframes cardin { from { opacity: 0; transform: translateY(18px) rotate(-4deg) scale(.8) } to { opacity: 1; transform: none } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } .title h1 .accent { background-size: 100% 34% } }
+  @media (max-width: 1100px) { .keys { display: none } .sects button { font-size: 12px; padding: 4px 8px } .brand span { display: none } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence id="roughNoise" type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="1"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.2"/>
+    </filter>
+    <filter id="wash" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".8" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="1" seed="3" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.2 1.25" result="ga"/>
+      <feComposite in="b" in2="ga" operator="in"/>
+    </filter>
+    <filter id="brushEdge" x="-10%" y="-20%" width="120%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="5"/>
+      <feDisplacementMap in="SourceGraphic" scale="34"/>
+    </filter>
+  </defs>
+</svg>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="stage"></div>
+<div class="hud">
+  <header>
+    <div class="brand">수어링고 · <b>최종 발표</b><span>AI융합캡스톤디자인 2 · 팀 수어지교</span></div>
+    <div style="display:flex;align-items:center"><nav class="sects" id="sects" aria-label="평가 항목"></nav><button class="gridBtn" id="gridBtn" type="button" title="한눈에 보기 (G)">▦ 한눈에</button></div>
+  </header>
+  <div class="prog" id="prog" aria-hidden="true"><div class="track"></div><div class="ticks" id="progTicks"></div><div class="fill" id="progFill"></div><div class="dot" id="progDot" hidden></div><div class="time" id="progTime"></div></div>
+  <div class="head" id="head"><div class="k" id="headK"></div><h2 id="headH"></h2></div>
+  <div class="title hidden" id="title"><div class="kicker">AI융합캡스톤디자인 2 · 최종 발표 · 2026. 12</div><h1 id="titleH"></h1><p id="titleP"></p></div>
+  <div class="figure" id="figure"><div class="big" id="figBig"></div><div class="lab" id="figLab"></div></div>
+  <div class="badge" id="badge"></div>
+  <div class="note" id="note"></div>
+  <div class="lists" id="lists" hidden></div>
+  <a class="link" id="link" target="_blank" rel="noopener"></a>
+  <footer>
+    <span class="keys"><kbd>→</kbd> 다음 <kbd>←</kbd> 이전 <kbd>G</kbd> 한눈에 <kbd>P</kbd> 발표자 창 <kbd>L</kbd> 포인터 <kbd>T</kbd> 진행 띠 <kbd>W</kbd> 대기 <kbd>N</kbd> 대본 <kbd>F</kbd> 전체 화면</span>
+    <div class="beats" id="beats"></div><span class="count" id="count"></span>
+  </footer>
+</div>
+<div id="grid" aria-hidden="true"><div class="top"><h2>한눈에 보기</h2><span>카드나 박자를 누르면 그 자리로 갑니다 · G 또는 Esc 로 닫기</span><button type="button" id="gridClose">닫기 ✕</button></div><div class="cards" id="gridCards"></div></div>
+<div class="notes" id="notes" hidden><div id="notesNow"></div></div>
+<div id="wipe" aria-hidden="true"><svg id="wipeSvg"></svg><div class="label" id="wipeLabel"></div></div>
+<div id="grain" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<div id="laser" aria-hidden="true"></div>
+<div id="loading">물감을 푸는 중…</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
