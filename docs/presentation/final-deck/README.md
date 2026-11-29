@@ -77,6 +77,8 @@ UML 판(`Diagram`)은 항목마다 작은 그림을 한 번만 그려 판 위의
 ```bash
 # 응답 저장 (예: Python urllib 로 POST /api/sign/generate {"text": "오늘 친구를 만나요"} → data/resp-today-friend.json)
 node docs/presentation/final-deck/tools/build-real.cjs docs/presentation/final-deck/data/resp-today-friend.json   # → share/real.json
+# 시연 장면(8)의 폰만 다른 문장을 쓴다: 「다음에 카페에서 만나요」 응답 → share/real-demo.json (없으면 real.json 을 쓴다)
+node docs/presentation/final-deck/tools/build-real.cjs docs/presentation/final-deck/data/resp-next-cafe.json real-demo.json "설명"
 ```
 
 11/28 응답은 끼워 넣기를 켠 서버에서 받아 「친구」가 저장된 대표 동작이다. 화면에도 그렇게 적혀 있다.

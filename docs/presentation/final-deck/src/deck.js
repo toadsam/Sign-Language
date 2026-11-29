@@ -616,8 +616,8 @@ export { hex };
  * 화면 글자(낱말 칩 · 바꾼 문장 · 지금 낱말 · 안내)를 그 응답에 맞게 덧그린다. 캡처는 예전 문장(배가 아파요)이라서.
  * update(on) — 지금 폰이 translator-play 일 때만 on=true. 재생은 ctx.now 로 돈다 (박자에 멈춰 있어도 계속 손짓).
  */
-export function realPhone(ctx, prev = null) {
-  const { phone, data } = ctx, R = data.real;
+export function realPhone(ctx, prev = null, { R = ctx.data.real, noteText = 'AI가 그린 손짓이에요 · 「친구」는 저장된 동작' } = {}) {
+  const { phone, data } = ctx;
   if (!R) return { update() { }, friend: null };
   const rects = data.screens['translator-play'].rects;
   if (prev?.friend) { phone.seat(rects.avatar, prev.friend, { fit: 3.05, dy: .3 }); return prev; }
@@ -659,7 +659,7 @@ export function realPhone(ctx, prev = null) {
         });
       }, 'w' + cur);
       phone.patch('rp-count', [120, 670, 135, 22], (g, w, h) => { g.fillStyle = '#F9F2E2'; g.fillRect(0, 0, w, h); utext(g, `${Math.max(1, cur + 1)} / ${words.length} 손짓`, w / 2, h / 2 + 1, { size: 13, color: UI.soft, align: 'center', base: 'middle' }); }, 'n' + cur);
-      phone.patch('rp-note', [30, 706, 315, 26], (g, w, h) => { g.fillStyle = '#F9F2E2'; g.fillRect(0, 0, w, h); utext(g, 'AI가 그린 손짓이에요 · 「친구」는 저장된 동작', w / 2, h / 2 + 1, { size: 12.5, color: UI.soft, align: 'center', base: 'middle' }); }, 'note');
+      phone.patch('rp-note', [30, 706, 315, 26], (g, w, h) => { g.fillStyle = '#F9F2E2'; g.fillRect(0, 0, w, h); utext(g, noteText, w / 2, h / 2 + 1, { size: 12.5, color: UI.soft, align: 'center', base: 'middle' }); }, 'note');
     },
   };
 }

@@ -4,7 +4,7 @@ import { note } from '../kit.js';
 import { village, act } from '../deck.js';
 
 /**
- * 장면 9 · 마무리 (평가 ⑥). 다시 마을 전체, 칠해진 곳이 반짝. 된 것 / 아직인 것. 팀 4명 이름표, 친구의 수어 박수.
+ * 장면 9 · 마무리 (평가 ⑥). 다시 마을 전체, 칠해진 곳이 반짝. 목표 / 달성. 팀 4명 이름표, 친구의 수어 박수.
  */
 export function outroScene(ctx) {
   const { stage, hud } = ctx;
@@ -22,8 +22,8 @@ export function outroScene(ctx) {
     },
     update(t) {
       hud.lists(t < B[0] + .2 ? [
-        { title: '된 것', kind: 'done', items: ['영상 17개 → AI가 아는 낱말 3,140개', '문장 → 3D 친구 응답 P95 0.63초', '웹캠 따라 하기 0~100점 · 오판 0건', '단어 생성 86.6%가 제대로 읽힘'] },
-        { title: '아직인 것', kind: 'todo', items: ['사람이 직접 매기는 평가 (영상 40개 준비)', '일상 낱말은 저장 동작에 기댄다', '표정 · 어휘 밖 낱말은 못 그린다'] },
+        { title: '목표', kind: 'todo', items: ['영상이 없는 문장도 수어로 보여 주기', '문장을 넣으면 바로 3D 수어 보기', '따라 하면 채점해 주기', '만든 동작을 숫자로 확인하기'] },
+        { title: '달성', kind: 'done', items: ['영상 17개 → AI가 아는 낱말 3,140개', '문장 → 3D 친구 응답 P95 0.63초', '웹캠 따라 하기 0~100점 · 오판 0건', '단어 생성 86.6%가 제대로 읽힘'] },
       ] : null);
       if (ctx.crossed(1)) V.shops.forEach(s => ctx.fx.burst(s.top, 14, { speed: 1.4, colors: [COLOR.coral, COLOR.yellow, COLOR.mint] }));
       names.forEach((s, i) => { const k = backOut(span(t, B[0] + .5 + i * .3, B[0] + 1.2 + i * .3)); s.visible = k > 0; s.material.opacity = Math.min(1, k); });

@@ -41,7 +41,7 @@ export function testScene(ctx) {
     L.push({ k: 'text', at: a, x: 600, y: 70, text: '모델 정확도 — 다른 모델이 읽으면 원래 단어가 나오나', size: 38 });
     const bars = [['읽는 모델 · 실제 사람 동작', 97.3, '#9DD6BB', '3,000단어 · 처음 보는 사람'], ['자모표로 다시 그린 동작', 78.0, '#FFD86B', '손 위치 오차 약 28mm'], ['우리 모델이 만든 단어 (Ours-H)', 86.6, '#F6A88F', '100단어 · 5등 안 97.0%'], ['비교 기준 B1', 100, '#D8D1C4', '학습 클립을 다시 그린 것 · 쉬운 조건']];
     bars.forEach(([l, v, c, sub], i) => L.push({ k: 'bar', at: a + .4 + i * .35, dur: .9, x: 560, y: 150 + i * 120, w: 560, label: l, v, color: c, sub, lsize: 26 }));
-    L.push({ k: 'note', at: a + 1.9, x: 60, y: 650, w: 1100, h: 130, title: '번역기 (한국어 → 글로스) F1 0.793', lines: ['처음 보는 문장 기준 · 지헌 v5n'], lh: 40 });
+    L.push({ k: 'note', at: a + 1.9, x: 60, y: 650, w: 1100, h: 130, title: '번역기 (한국어 → 글로스) F1 0.793', lines: ['처음 보는 문장 기준'], lh: 40 });
     return L;
   }
   return {
