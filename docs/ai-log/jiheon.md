@@ -199,3 +199,12 @@
 - 내가 판단한 것: 뷰어에서 B는 손이 문장 끝까지 이어지고 일상 낱말도 알아볼 수 있다고 판단해 B를 골랐다. 읽는 모델 점수보다 눈으로 본 결과를 우선했다.
 - 검증: B 측정값(11-29 앞 항목): 손 내려옴 0.4%(실제 사람 0.2%), W 경계 튐 0.038(실제 사람 0.035), 단어 하나 입력 75%, 문장 속 W 25%, W 구간만 잘라 읽힘 47%(A 83%). 잘라 읽어도 A보다 낮으므로 자모표가 앞뒤를 섞으며 낱말 모양이 조금 흐려지는 것은 사실이다. 사람 눈 판단은 지헌 한 명 · 문장 5개 기준이다.
 - 남은 것: 다른 사람 눈으로도 확인(승혁 사람 평가 영상에 B 문장 넣기 검토). main PR. VM 서비스 스크립트(재훈 폴더 start_acc.sh)에 `SIGN_SENTENCE_WORD_SOURCE=word_tokens`, `SIGN_SENTENCE_WORD_RUN_DIR=/data/work/jiheon/runs/word_gpt_d384_20261030/bundle_g2_s12x2` 추가와 재시작. 발표에서 문장 속 일상 낱말 점수는 읽는 모델 숫자 대신 사람 판단과 잣대의 한계를 함께 말한다.
+
+## 2026-11-29 · 수어링고 서버에 B(토큰 끼우기) 반영  (main 058b214, VM 서버 폴더)
+- 목표: main 에 합친 B(word_tokens)를 실제 앱이 쓰는 VM AI 서버에 반영한다. main 에 합치면 자동으로 다시 올라가는 것은 화면(GitHub Pages)뿐이라 서버는 따로 바꿔야 한다
+- AI에게 맡긴 것: VM 서버 폴더(`/data/work/jk636/jjh-accuracy`, git 아님)와 main 비교, 백업, 파일 4개 교체, `start_acc.sh` 에 설정 두 줄, 서버 시작, 응답 확인, 배포된 앱 화면 확인
+- 처음 계획 → 바꾼 것: 덮어쓰기 전에 서버 폴더에만 있는 수정이 있는지 봤다. 다른 파일은 이번 PR 의 6개뿐이었고, 서버에만 있던 차이는 `word_trim` 기본값 0.2 와 주석이었다. 실제로 쓰는 설정 파일(`run_exemplar_0.1/generator.json`)이 0.1 로 덮어써서 동작 차이가 없어 그대로 덮었다. 설정 파일의 `word_source: exemplar` 는 고치지 않고 환경 변수(`SIGN_SENTENCE_WORD_SOURCE=word_tokens`)가 우선하게 했다
+- 내가 판단한 것: 재훈 폴더지만 재훈이 톡으로 마무리를 맡겨 진행하기로 했다. 확인 결과를 본 뒤 교체를 지시했다
+- 검증: 실행 중인 서버 프로세스 환경에 `SIGN_SENTENCE_WORD_SOURCE=word_tokens`, `SIGN_SENTENCE_WORD_RUN_DIR=.../bundle_g2_s12x2` 확인. VM 안 Spring 경유 4문장 × 2번 응답 0.19 ~ 0.65초. 배포된 API(Cloud Run → VM)로 「오늘 친구를 만나요」 200, 0.64초, 친구 구간 56프레임(예전 저장 동작 50프레임과 다름). 배포된 앱 통역 화면에서 예문 「카페에서 커피 주세요」 재생, "AI가 그린 손짓이에요" 표시 확인(폰 크기 헤드리스 크롬). 통역 화면 입력 칸도 같은 환경에서는 보였다
+- 되돌리기: `/data/work/jk636/jjh-accuracy/backup_20261129_jiheon` 의 파일 4개와 `start_acc.sh` 로 덮고 재시작
+- 남은 것: 재훈에게 알리기(재훈 폴더 4개 파일과 `start_acc.sh` 를 바꿨다). VM 을 다시 켤 때 서버는 자동으로 안 켜지므로 같은 명령(`INF_HOST=0.0.0.0 SENT_RUN_OVERRIDE=/data/work/jk636/jjh-accuracy/run_exemplar_0.1 bash /data/work/jk636/serve_jjh/start_acc.sh cuda`)으로 켠다. "입력 칸이 안 보인다"는 제보는 기기 · 브라우저를 받아 다시 본다
