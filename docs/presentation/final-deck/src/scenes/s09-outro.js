@@ -4,7 +4,7 @@ import { note } from '../kit.js';
 import { village, act } from '../deck.js';
 
 /**
- * 장면 9 · 마무리 (평가 ⑥). 다시 마을 전체, 칠해진 곳이 반짝. 목표 / 달성. 팀 4명 이름표, 친구의 수어 박수.
+ * 장면 9 · 마무리 (평가 ⑥). 다시 마을 전체, 칠해진 곳이 반짝. 핵심 기능 / 달성. 팀 4명 이름표, 친구의 수어 박수.
  */
 export function outroScene(ctx) {
   const { stage, hud } = ctx;
@@ -22,8 +22,8 @@ export function outroScene(ctx) {
     },
     update(t) {
       hud.lists(t < B[0] + .2 ? [
-        { title: '목표', kind: 'todo', items: ['영상이 없는 문장도 수어로 보여 주기', '문장을 넣으면 바로 3D 수어 보기', '따라 하면 채점해 주기', '만든 동작을 숫자로 확인하기'] },
-        { title: '달성', kind: 'done', items: ['영상 17개 → AI가 아는 낱말 3,140개', '문장 → 3D 친구 응답 P95 0.63초', '웹캠 따라 하기 0~100점 · 오판 0건', '단어 생성 86.6%가 제대로 읽힘'] },
+        { title: '핵심 기능', kind: 'todo', items: ['문장을 넣으면 AI가 3D 수어를 만든다', '웹캠으로 따라 하면 점수를 매긴다', '3D 친구가 퀴즈를 낸다'] },
+        { title: '달성', kind: 'done', items: ['AI 3D 수어 · 낱말 3,140개 · 응답 0.63초', '따라 하기 0~100점 · 오판 0건', '퀴즈 문제를 3D 친구로', '만든 단어 동작 86.6%가 제대로 읽힘'] },
       ] : null);
       if (ctx.crossed(1)) V.shops.forEach(s => ctx.fx.burst(s.top, 14, { speed: 1.4, colors: [COLOR.coral, COLOR.yellow, COLOR.mint] }));
       V.shops.forEach(s => { s.who.visible = t < B[0] + .4; });   // 이름표(만든 사람들)가 뜨면 「맡은 사람」 표는 치운다 — 같은 자리라 겹친다
