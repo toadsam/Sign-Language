@@ -11,7 +11,7 @@ export function uiScene(ctx) {
   let guide, S, F, R, RP;
   const B = [2.6, 9.4, 15.8, 20.6, 24.6];
   const T = { home: 3.2, tab: 4.4, typed: 6.0, play: 7.8, follow: 10.6, score: 12.6, quiz: 14.4 };
-  const steps = ['① 홈: 색칠 마을', '② 통역에 문장 입력', '③ 3D 친구가 수어', '④ 따라 하기 (웹캠)', '⑤ 점수 카드', '⑥ 3D 퀴즈'];
+  const steps = ['① 홈: 색칠 마을', '② 통역에 문장 입력', '③ 3D 친구가 수어', '④ 웹캠 수어 피드백', '⑤ 점수 카드', '⑥ 3D 퀴즈'];
   const stepAt = [T.home, T.typed, T.play, T.follow, T.score, T.quiz];
 
   function scenario() {

@@ -23,7 +23,7 @@ export function outroScene(ctx) {
     update(t) {
       hud.lists(t < B[0] + .2 ? [
         { title: '핵심 기능', kind: 'todo', items: ['문장을 넣으면 AI가 3D 수어를 만든다', '웹캠으로 따라 하면 점수를 매긴다', '3D 친구가 퀴즈를 낸다'] },
-        { title: '달성', kind: 'done', items: ['AI 3D 수어 · 낱말 3,140개 · 응답 0.63초', '따라 하기 0~100점 · 오판 0건', '퀴즈 문제를 3D 친구로', '만든 단어 동작 86.6%가 제대로 읽힘'] },
+        { title: '달성', kind: 'done', items: ['AI 3D 수어 · 낱말 3,140개 · 응답 0.63초', '웹캠 수어 피드백 0~100점 · 오판 0건', '퀴즈 문제를 3D 친구로', '만든 단어 동작 86.6%가 제대로 읽힘'] },
       ] : null);
       if (ctx.crossed(1)) V.shops.forEach(s => ctx.fx.burst(s.top, 14, { speed: 1.4, colors: [COLOR.coral, COLOR.yellow, COLOR.mint] }));
       V.shops.forEach(s => { s.who.visible = t < B[0] + .4; });   // 이름표(만든 사람들)가 뜨면 「맡은 사람」 표는 치운다 — 같은 자리라 겹친다

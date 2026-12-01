@@ -2,7 +2,7 @@ import { span, backOut } from '../util.js';
 import { Diagram } from '../deck.js';
 
 /**
- * 장면 5 · 시퀀스 ② 따라 하기 채점 + 배포 다이어그램 (평가 ②).
+ * 장면 5 · 시퀀스 ② 웹캠 수어 피드백 + 배포 다이어그램 (평가 ②).
  *  b0 브라우저 안에서 끝나는 채점  b1 설계서와 달라진 점  b2 카메라가 옆 판(배포 다이어그램)으로
  */
 export function seq2Scene(ctx) {
