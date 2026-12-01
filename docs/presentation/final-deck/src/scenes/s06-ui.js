@@ -9,8 +9,9 @@ import { frontSet, screenAt, taps, act, Diagram, realPhone } from '../deck.js';
 export function uiScene(ctx) {
   const { stage, phone, data } = ctx;
   let guide, S, F, R, RP;
-  const B = [2.6, 9.4, 15.8, 20.6, 24.6];
-  const T = { home: 3.2, tab: 4.4, typed: 6.0, play: 7.8, follow: 10.6, score: 12.6, quiz: 14.4 };
+  // 폰 화면 하나가 약 5초씩 보이게 잡았다 (12/1). 박자 끝 화면은 다음 박자를 누를 때까지 머문다
+  const B = [2.6, 19.8, 33.6, 38.4, 42.4];
+  const T = { home: 3.2, tab: 8.2, typed: 13.5, play: 18.2, follow: 21.0, score: 26.3, quiz: 32.2 };
   const steps = ['① 홈: 색칠 마을', '② 통역에 문장 입력', '③ 3D 친구가 수어', '④ 웹캠 수어 피드백', '⑤ 점수 카드', '⑥ 3D 퀴즈'];
   const stepAt = [T.home, T.typed, T.play, T.follow, T.score, T.quiz];
 
@@ -69,7 +70,7 @@ export function uiScene(ctx) {
       RP.update(scr === 'translator-play' && t > T.play + .9);
       const tl = [{ at: T.tab, r: R.tab }, { at: T.play, r: R.go }, { at: T.follow, r: R.follow }, { at: T.quiz - .5, r: R.quiz }];
       taps(ctx, t, tl);
-      act(ctx, guide, t, { taps: tl, talks: B, points: [{ from: B[0] + 6.6, to: B[1] - .5, r: phone.rect('translator-play', 'avatar') }], emotes: [{ at: T.score + .6, kind: 'cheer' }] });
+      act(ctx, guide, t, { taps: tl, talks: B, points: [{ from: T.play + 1.4, to: B[1] + .7, r: phone.rect('translator-play', 'avatar') }], emotes: [{ at: T.score + .6, kind: 'cheer' }] });
       const k = backOut(span(t, .3, 1.1)); S.group.scale.setScalar(Math.max(.001, k));
       const s = backOut(span(t, B[2] + .2, B[2] + 1.2)); F.group.visible = s > 0; F.group.scale.setScalar(Math.max(.001, s));
       S.update(t); F.update(t);
